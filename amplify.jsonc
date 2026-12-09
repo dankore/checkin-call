@@ -15,6 +15,18 @@
       "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
       "plugins": {
         "emailOtp": { "enabled": true, "otpLength": 6, "expiresIn": 600 }
+      },
+      "platform": {
+        "customEmail": {
+          "smtp": {
+            "host": "email-smtp.us-east-1.amazonaws.com",
+            "port": 587,
+            "username": "${env:AUTH_SMTP_USERNAME}",
+            "password": "${env:AUTH_SMTP_PASSWORD}",
+            "from": "CheckIn Call <checkin@dankore.com>",
+            "replyTo": "checkin@dankore.com"
+          }
+        }
       }
     }
   }
