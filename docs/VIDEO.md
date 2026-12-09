@@ -1,6 +1,6 @@
 # Demo video script (target 2:40, limit 3:00)
 
-Record the browser at https://checkin-call.amplify.app and the phone screen (or speakerphone audio) side by side.
+Record the browser at https://checkin.dankore.com and the phone screen (or speakerphone audio) side by side.
 
 | Time | Screen | Voice-over |
 |---|---|---|

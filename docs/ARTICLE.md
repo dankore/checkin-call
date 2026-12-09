@@ -99,4 +99,4 @@ Three dollars a month to hear from your mother every morning. That is the case f
 
 The people you love have a phone. Call them. And when you can't, let CheckIn Call make the call for you.
 
-Try it: https://checkin-call.amplify.app
+Try it: https://checkin.dankore.com

@@ -23,6 +23,7 @@
         }
       },
       "trustedOrigins": [
+        "https://checkin.dankore.com",
         "https://checkin-call.amplify.app",
         "https://checkin-call.backend.amplify.app",
         "http://localhost:3300",

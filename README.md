@@ -3,7 +3,7 @@
 Scheduled phone check-ins for the people you care about. You choose who to call, when, and what to ask.
 They answer on any phone, with no app. You get a summary after each call, and an alert when something is off.
 
-**Live:** https://checkin-call.amplify.app
+**Live:** https://checkin.dankore.com (also https://checkin-call.amplify.app)
 
 Built for the AWS Builder Center hackathon *Amplify Your Ideas*. Plan and checklist: [`docs/PLAN.md`](docs/PLAN.md).
 Article draft: [`docs/ARTICLE.md`](docs/ARTICLE.md). Agent Toolkit proof: [`docs/agent-toolkit-proof.txt`](docs/agent-toolkit-proof.txt).

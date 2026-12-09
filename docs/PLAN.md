@@ -104,7 +104,7 @@ Why this shape:
 ## Submission checklist
 
 - [x] Proof the Amplify skill from the AWS Agent Toolkit was installed and used (`docs/agent-toolkit-proof.txt`, plus a screenshot)
-- [x] Deployed on Amplify (free Basic plan), live public URL through judging (late Feb): https://checkin-call.amplify.app
+- [x] Deployed on Amplify (free Basic plan), live public URL through judging (late Feb): https://checkin.dankore.com (custom domain on Amplify; https://checkin-call.amplify.app also works)
 - [ ] Public GitHub repo with a README that lets someone else run it
 - [ ] Demo video under 3 minutes
 - [ ] Article (500+ words): overview, why it matters, aha moment, tip/resource, lessons, monthly cost
