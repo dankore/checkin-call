@@ -1,4 +1,5 @@
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import { countryForPhone } from "../../src/lib/countries.ts";
 import type { Person } from "../../src/lib/types.ts";
 import { acknowledge } from "./ack.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
@@ -49,8 +50,14 @@ function step(action: Step["action"], body: string, stage: string, extra: Partia
   return { action, ssml: `<speak>${body}</speak>`, stage, tries: "0", q: "-1", question: "-", from: "-", ...extra };
 }
 
-const CLOSING =
-  'Thank you. <break time="300ms"/> I\'ll pass that along. If you ever need help right away, call nine one one, or nine eight eight for crisis support. <break time="300ms"/> Take care. Goodbye.';
+/** Short goodbye with the emergency line for the country they live in. */
+export function closing(person: Person) {
+  const c = countryForPhone(person.phone);
+  const help = c.crisis
+    ? `call ${c.emergency.spoken}, or ${c.crisis.spoken} for crisis support`
+    : `call ${c.emergency.spoken}`;
+  return `Thanks, I'll pass that along. <break time="200ms"/> If you ever need help right away, ${help}. Take care. Goodbye.`;
+}
 
 /** The reply Lex left for the last answer, if any. */
 function said(ack: string | undefined) {
@@ -153,7 +160,7 @@ export async function handleFlowStep(event: FlowEvent): Promise<Step> {
     const index = Number(match[1]);
     if (index + 1 < person.questions.length) return ask(person, index + 1, attrs.ack);
     await finish(callId, person, "done");
-    return step("end", `${said(attrs.ack)}${CLOSING}`, "bye");
+    return step("end", `${said(attrs.ack)}${closing(person)}`, "bye");
   }
 
   return step("end", "Goodbye.", "bye");

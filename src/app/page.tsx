@@ -60,7 +60,7 @@ export default function Home() {
                 See how it works
               </a>
             </div>
-            <p className="mt-4 text-sm text-muted">Free while in preview. US and Canada numbers.</p>
+            <p className="mt-4 text-sm text-muted">Free while in preview. US, Canada and UK numbers, Nigeria coming soon.</p>
           </div>
 
           <div className="card relative mx-auto w-full max-w-sm overflow-hidden p-0">
@@ -138,8 +138,8 @@ export default function Home() {
               ))}
             </div>
             <p className="mt-8 text-sm text-white/60">
-              CheckIn Call is not an emergency service. Every call ends with: “If you ever need help right away, call
-              911, or 988 for crisis support.”
+              CheckIn Call is not an emergency service. Every call ends with the local emergency number, like 911 and
+              988 in the US, 999 in the UK, or 112 in Nigeria.
             </p>
           </div>
         </section>

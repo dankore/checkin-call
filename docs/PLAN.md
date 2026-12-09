@@ -85,9 +85,9 @@ Why this shape:
   No key press counts as a missed call.
 - **Safety words.** Any answer mentioning self-harm, a fall, chest pain, trouble breathing or an emergency is
   marked urgent no matter what the model says, and an urgent email goes out at once. Every call ends with
-  "If you ever need help right away, call 911, or 988 for crisis support."
+  "If you ever need help right away, call" plus the local emergency number (911 and 988 in the US, 999 in the UK, 112 in Nigeria).
 - **Missed calls** retry (default 2 more times, 10 minutes apart), then alert.
-- **Cost caps.** US and Canada numbers only, 5 people per account, 10 calls per account per day, 5 questions,
+- **Cost caps.** US, Canada and UK numbers (Nigeria once Connect allows it), 5 people per account, 10 calls per account per day, 5 questions,
   30 seconds per answer. AWS Budgets alarm at $20.
 - **Retention.** No audio is kept. Answers are stored as text and stay until the person is deleted.
 

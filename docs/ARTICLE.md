@@ -40,7 +40,7 @@ usually miss a crisis because they didn't care. They miss it because the change 
 
 The web app is Next.js 16 on **AWS Amplify Gen 3**: hosting, sign-in, and a managed Postgres database with row
 level security on every table. A person you add is only ever visible to your account. The database itself enforces
-the limits: five people per account, five test calls a day, US and Canada numbers only, and nobody can fake
+the limits: five people per account, five test calls a day, US, Canada and UK numbers, and nobody can fake
 consent from the browser.
 
 The phone side is one Lambda function. Every minute, Amazon EventBridge wakes it. It finds who is due, and it
@@ -80,8 +80,9 @@ Moving the count limits into triggers fixed it, and the policies became one line
    Pressing 2 stops every call and tells the family. People should never be surprised.
 3. **Voicemail is not a check-in.** "Press 1 when you're ready" keeps an answering machine from counting as a
    conversation.
-4. **Be honest about what it is not.** CheckIn Call is not an emergency service. Every call ends with: "If you ever
-   need help right away, call 911, or 988 for crisis support."
+4. **Be honest about what it is not.** CheckIn Call is not an emergency service. Every call ends with the
+   emergency number where that person lives: 911 and 988 in the US, 999 in the UK, 112 in Nigeria. Telling a
+   grandmother in Abuja to dial 911 would be worse than saying nothing.
 
 ## What it costs
 

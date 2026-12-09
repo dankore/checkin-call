@@ -1,4 +1,5 @@
 import { ConnectClient, DescribeContactCommand, StartOutboundVoiceContactCommand } from "@aws-sdk/client-connect";
+import { countryForPhone } from "../../src/lib/countries.ts";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import type { Call, Person } from "../../src/lib/types.ts";
 import { db, getPerson, moveCall } from "./db.ts";
@@ -99,6 +100,11 @@ async function dialDue() {
     if (!person) continue;
     if (person.consent_status === "declined" || (!person.active && call.reason !== "manual")) {
       await moveCall(call.id, ["queued"], { status: "skipped", error: "Check-in is paused or was declined." });
+      continue;
+    }
+    const place = countryForPhone(person.phone);
+    if (!place.callable) {
+      await moveCall(call.id, ["queued"], { status: "skipped", error: `Calls to ${place.name} aren't switched on yet.` });
       continue;
     }
     const { count } = await db()

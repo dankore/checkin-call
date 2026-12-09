@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nextCallAt } from "../../src/lib/schedule.ts";
+import { normalizePhone } from "../../src/lib/phone.ts";
 import { tidyAck } from "../src/ack.ts";
+import { closing } from "../src/voice.ts";
 import { safetyFlags } from "../src/safety.ts";
 
 test("next call lands on the right weekday and local time across DST", () => {
@@ -29,4 +31,21 @@ test("spoken replies stay short and never ask a question", () => {
   assert.equal(tidyAck("Sounds like a busy day. Good luck on Friday! Anything else?"), "Sounds like a busy day. Good luck on Friday!");
   assert.equal(tidyAck("Is that right?"), "");
   assert.ok(tidyAck("word ".repeat(40)).split(" ").length <= 19);
+});
+
+test("phone numbers per country", () => {
+  assert.equal(normalizePhone("(319) 296-5799"), "+13192965799");
+  assert.equal(normalizePhone("1 319 296 5799"), "+13192965799");
+  assert.equal(normalizePhone("0803 123 4567", "NG"), "+2348031234567");
+  assert.equal(normalizePhone("+234 803 123 4567"), "+2348031234567");
+  assert.equal(normalizePhone("07700 900123", "GB"), "+447700900123");
+  assert.equal(normalizePhone("0803 123 4567", "US"), null);
+  assert.equal(normalizePhone("+33 6 12 34 56 78"), null);
+});
+
+test("the goodbye names the local emergency number", () => {
+  const person = (phone: string) => ({ phone }) as Parameters<typeof closing>[0];
+  assert.match(closing(person("+13192965799")), /nine one one, or nine eight eight/);
+  assert.match(closing(person("+2348031234567")), /call one one two\./);
+  assert.match(closing(person("+447700900123")), /nine nine nine, or one one six/);
 });

@@ -73,4 +73,6 @@ export const TIME_ZONES = [
   { id: "America/Anchorage", label: "Alaska" },
   { id: "Pacific/Honolulu", label: "Hawaii" },
   { id: "America/Halifax", label: "Atlantic" },
+  { id: "Europe/London", label: "UK" },
+  { id: "Africa/Lagos", label: "Nigeria (West Africa)" },
 ];

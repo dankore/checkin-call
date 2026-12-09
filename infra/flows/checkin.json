@@ -227,7 +227,7 @@
           "callId": "$.Attributes.callId",
           "q": "$.External.q",
           "x-amz-lex:audio:start-timeout-ms:*:*": "7000",
-          "x-amz-lex:audio:end-timeout-ms:*:*": "900",
+          "x-amz-lex:audio:end-timeout-ms:*:*": "750",
           "x-amz-lex:audio:max-length-ms:*:*": "30000",
           "question": "$.External.question",
           "from": "$.External.from"

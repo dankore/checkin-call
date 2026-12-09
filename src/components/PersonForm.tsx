@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { backend, friendlyError } from "@/lib/backend";
-import { formatPhone, normalizePhone } from "@/lib/phone";
+import { COUNTRIES, country as findCountry, countryForPhone, type CountryId } from "@/lib/countries";
+import { localPhone, normalizePhone } from "@/lib/phone";
 import { describeTime, TIME_ZONES } from "@/lib/schedule";
 import { DAY_NAMES, template as findTemplate, TEMPLATES, type TemplateId, VOICES } from "@/lib/templates";
 import type { Person } from "@/lib/types";
@@ -12,6 +13,7 @@ import { useUser } from "./AppShell";
 type Draft = {
   template: TemplateId;
   name: string;
+  country: CountryId;
   phone: string;
   from_name: string;
   questions: string[];
@@ -37,7 +39,8 @@ export function PersonForm({ person }: { person?: Person }) {
       ? {
           template: person.template,
           name: person.name,
-          phone: formatPhone(person.phone),
+          country: countryForPhone(person.phone).id,
+          phone: localPhone(person.phone),
           from_name: person.from_name,
           questions: person.questions,
           days: person.days,
@@ -51,6 +54,7 @@ export function PersonForm({ person }: { person?: Person }) {
       : {
           template: "student",
           name: "",
+          country: "US",
           phone: "",
           from_name: user.name ?? "",
           questions: findTemplate("student").questions,
@@ -73,6 +77,15 @@ export function PersonForm({ person }: { person?: Person }) {
     setDraft((d) => ({ ...d, template: id, questions: t.questions, days: t.days, call_time: t.time }));
   }
 
+  function pickCountry(id: CountryId) {
+    const zone = findCountry(id).defaultZone;
+    setDraft((d) => ({
+      ...d,
+      country: id,
+      timezone: id === "US" ? (d.timezone.startsWith("America/") || d.timezone.startsWith("Pacific/") ? d.timezone : zone) : zone,
+    }));
+  }
+
   function toggleDay(day: number) {
     set("days", draft.days.includes(day) ? draft.days.filter((d) => d !== day) : [...draft.days, day].sort());
   }
@@ -80,8 +93,13 @@ export function PersonForm({ person }: { person?: Person }) {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const phone = normalizePhone(draft.phone);
-    if (!phone) return setError("Enter a 10-digit US or Canada phone number.");
+    const phone = normalizePhone(draft.phone, draft.country);
+    const place = findCountry(draft.country);
+    if (!phone) return setError(`Enter a ${place.name} phone number, like ${place.example}.`);
+    const target = countryForPhone(phone);
+    if (!target.callable) {
+      return setError(`Calls to ${target.name} aren't switched on yet. We're waiting on our phone provider.`);
+    }
     const questions = draft.questions.map((q) => q.trim()).filter(Boolean);
     if (questions.length === 0) return setError("Add at least one question.");
     if (draft.days.length === 0) return setError("Pick at least one day.");
@@ -160,17 +178,35 @@ export function PersonForm({ person }: { person?: Person }) {
           <label className="label" htmlFor="phone">
             Their phone number
           </label>
-          <input
-            id="phone"
-            className="field"
-            value={draft.phone}
-            onChange={(e) => set("phone", e.target.value)}
-            required
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="(319) 555-0123"
-          />
-          <p className="hint">US or Canada. Any phone works, even a flip phone.</p>
+          <div className="flex gap-2">
+            <select
+              aria-label="Country"
+              className="field w-28 shrink-0"
+              value={draft.country}
+              onChange={(e) => pickCountry(e.target.value as CountryId)}
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id === "US" ? "US/CA" : c.id} {c.dial}
+                </option>
+              ))}
+            </select>
+            <input
+              id="phone"
+              className="field"
+              value={draft.phone}
+              onChange={(e) => set("phone", e.target.value)}
+              required
+              inputMode="tel"
+              autoComplete="off"
+              placeholder={findCountry(draft.country).example}
+            />
+          </div>
+          <p className="hint">
+            {findCountry(draft.country).callable
+              ? `Any phone works, even a flip phone. Calls end with the local emergency number (${findCountry(draft.country).emergency.number}).`
+              : `Calls to ${findCountry(draft.country).name} are coming soon.`}
+          </p>
         </div>
         <div>
           <label className="label" htmlFor="from">

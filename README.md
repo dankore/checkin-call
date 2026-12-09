@@ -23,7 +23,7 @@ EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
 ```
 
 - The web app has no AWS credentials. Everything a user can touch is guarded by row level security, and the
-  limits (5 people, 5 test calls a day, US and Canada numbers, no faking consent) are enforced in Postgres.
+  limits (5 people, 5 test calls a day, US, Canada and UK numbers, no faking consent) are enforced in Postgres.
 - "Call now" inserts a queued row. The worker picks it up within a minute.
 - The first call asks for consent (press 1 to agree, 2 to stop all calls). Later calls ask "press 1 when you're
   ready", so voicemail never counts as a check-in.
@@ -71,4 +71,6 @@ the database fit the Amplify free tier.
 
 ## Not an emergency service
 
-Every call ends with: "If you ever need help right away, call 911, or 988 for crisis support."
+Every call ends with the emergency number for the country the person lives in (911 and 988 in the US and
+Canada, 999 and Samaritans in the UK, 112 in Nigeria). Countries live in `src/lib/countries.ts`; Nigeria is
+listed but switched off until Amazon Connect allows calls there (a Service Quotas support request).
