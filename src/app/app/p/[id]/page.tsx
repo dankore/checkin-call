@@ -86,12 +86,12 @@ export default function PersonPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/app" className="text-sm text-muted hover:text-brand">
+        <Link href="/app" className="btn-quiet text-muted">
           ← All check-ins
         </Link>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight">{person.name}</h1>
+            <h1 className="font-display text-4xl font-medium tracking-[-0.012em]">{person.name}</h1>
             <p className="mt-1 text-muted">
               {formatPhone(person.phone)} · {describeDays(person.days)} at {describeTime(person.call_time.slice(0, 5))}
               {" · "}
@@ -116,7 +116,7 @@ export default function PersonPage() {
             </button>
           </div>
         </div>
-        {message && <p className="mt-3 rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">{message}</p>}
+        {message && <p className="mt-3 rounded-xl bg-ok-soft px-4 py-3 text-sm text-ok">{message}</p>}
         {declined && (
           <p className="mt-3 rounded-xl bg-urgent-soft px-4 py-3 text-sm text-urgent">
             {person.name} pressed 2 to decline check-in calls, so we won’t call again. If they change their mind,
@@ -144,7 +144,7 @@ export default function PersonPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-display text-2xl font-semibold">Calls</h2>
+        <h2 className="font-display text-3xl font-medium">Calls</h2>
         {calls.length === 0 && (
           <p className="card p-6 text-muted">
             No calls yet. Press <strong>Call now</strong> to hear what {person.name} will hear.
@@ -179,7 +179,7 @@ function CallCard({ call }: { call: Call }) {
       {call.flags.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {call.flags.map((f) => (
-            <li key={f} className="rounded-full bg-warm-soft px-2.5 py-1 text-xs font-semibold text-[#8a5a12]">
+            <li key={f} className="rounded-full bg-warm-soft px-2.5 py-1 text-xs font-semibold text-gold-text">
               {f}
             </li>
           ))}
@@ -187,7 +187,7 @@ function CallCard({ call }: { call: Call }) {
       )}
       {call.answers.some((a) => a.transcript) && (
         <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-semibold text-brand">What they said</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-ink underline decoration-silver decoration-2 underline-offset-4">What they said</summary>
           <dl className="mt-3 space-y-3">
             {call.answers.map((a, i) => (
               <div key={i}>

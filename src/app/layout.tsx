@@ -1,19 +1,36 @@
-import type { Metadata } from "next";
-import { Fraunces, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { EB_Garamond, Onest } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], axes: ["opsz"] });
+const onest = Onest({ variable: "--font-onest", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"] });
+const garamond = EB_Garamond({
+  variable: "--font-garamond",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
-  title: "CheckIn Call: scheduled phone check-ins for the people you love",
+  title: "CheckIn Call: a phone call that checks on the people you love",
   description:
-    "Set who to call, when, and what to ask. They answer on any phone, no app. You get a summary after every call and an alert when something is off.",
+    "Choose who to call, when, and what to ask. They answer on any phone, no app. You hear how they are a minute after they hang up, and right away when something is off.",
 };
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3f4f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#141211" },
+  ],
+};
+
+const MODE_SCRIPT = `try{var m=localStorage.getItem("mode");if(m!=="day"&&m!=="night")m=matchMedia("(prefers-color-scheme: dark)").matches?"night":"day";document.documentElement.dataset.mode=m}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${fraunces.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${onest.variable} ${garamond.variable} h-full antialiased`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );

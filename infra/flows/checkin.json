@@ -17,6 +17,23 @@
       "Type": "UpdateContactTextToSpeechVoice",
       "Parameters": {
         "TextToSpeechVoice": "$.Attributes.voice",
+        "TextToSpeechEngine": "Generative"
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "voice_neural",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
+    },
+    {
+      "Identifier": "voice_neural",
+      "Type": "UpdateContactTextToSpeechVoice",
+      "Parameters": {
+        "TextToSpeechVoice": "$.Attributes.voice",
         "TextToSpeechEngine": "Neural"
       },
       "Transitions": {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { backend, friendlyError } from "@/lib/backend";
 import { COUNTRIES, country as findCountry, countryForPhone, type CountryId } from "@/lib/countries";
 import { localPhone, normalizePhone } from "@/lib/phone";
@@ -67,8 +67,18 @@ export function PersonForm({ person }: { person?: Person }) {
           max_retries: 2,
         },
   );
+  const [callable, setCallable] = useState<Record<string, boolean>>({ US: true });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    backend()
+      .from("countries")
+      .select("id, callable")
+      .then(({ data }) => {
+        if (data) setCallable(Object.fromEntries((data as { id: string; callable: boolean }[]).map((c) => [c.id, c.callable])));
+      });
+  }, []);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
 
@@ -97,7 +107,7 @@ export function PersonForm({ person }: { person?: Person }) {
     const place = findCountry(draft.country);
     if (!phone) return setError(`Enter a ${place.name} phone number, like ${place.example}.`);
     const target = countryForPhone(phone);
-    if (!target.callable) {
+    if (!callable[target.id]) {
       return setError(`Calls to ${target.name} aren't switched on yet. We're waiting on our phone provider.`);
     }
     const questions = draft.questions.map((q) => q.trim()).filter(Boolean);
@@ -144,14 +154,14 @@ export function PersonForm({ person }: { person?: Person }) {
                 type="button"
                 key={t.id}
                 onClick={() => pickTemplate(t.id)}
-                className={`rounded-2xl border p-4 text-left transition ${
+                className={`rounded-[var(--radius-control)] p-4 text-left transition ${
                   draft.template === t.id
-                    ? "border-brand bg-brand-soft ring-4 ring-brand/10"
-                    : "border-line bg-card hover:border-brand/50"
+                    ? "seg-on"
+                    : "seg-off"
                 }`}
               >
                 <span className="block font-semibold">{t.label}</span>
-                <span className="mt-1 block text-xs text-muted">{t.blurb}</span>
+                <span className="mt-1 block text-xs opacity-75">{t.blurb}</span>
               </button>
             ))}
           </div>
@@ -203,7 +213,7 @@ export function PersonForm({ person }: { person?: Person }) {
             />
           </div>
           <p className="hint">
-            {findCountry(draft.country).callable
+            {callable[draft.country]
               ? `Any phone works, even a flip phone. Calls end with the local emergency number (${findCountry(draft.country).emergency.number}).`
               : `Calls to ${findCountry(draft.country).name} are coming soon.`}
           </p>
@@ -280,10 +290,10 @@ export function PersonForm({ person }: { person?: Person }) {
                 key={label}
                 aria-pressed={draft.days.includes(day)}
                 onClick={() => toggleDay(day)}
-                className={`h-11 w-14 rounded-xl border text-sm font-semibold transition ${
+                className={`h-11 w-14 rounded-[var(--radius-sm)] text-sm font-semibold transition ${
                   draft.days.includes(day)
-                    ? "border-brand bg-brand text-white"
-                    : "border-line bg-card text-muted hover:border-brand/50"
+                    ? "seg-on"
+                    : "seg-off"
                 }`}
               >
                 {label}

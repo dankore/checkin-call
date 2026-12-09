@@ -26,10 +26,10 @@ export default function EditPerson() {
   return (
     <div className="space-y-6">
       <div>
-        <Link href={`/app/p/${person.id}`} className="text-sm text-muted hover:text-brand">
+        <Link href={`/app/p/${person.id}`} className="btn-quiet text-muted">
           ← {person.name}
         </Link>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">Edit {person.name}’s check-in</h1>
+        <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.012em]">Edit {person.name}’s check-in</h1>
         <p className="mt-1 text-muted">Changing the phone number asks the new number for consent again.</p>
       </div>
       <PersonForm person={person} />

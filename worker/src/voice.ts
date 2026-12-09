@@ -62,11 +62,11 @@ export function closing(person: Person) {
 /** The reply Lex left for the last answer, if any. */
 function said(ack: string | undefined) {
   const text = (ack ?? "").trim();
-  return text && text !== "-" ? `${xml(text)} <break time="250ms"/> ` : "";
+  return text && text !== "-" ? `${xml(text)} <break time="150ms"/> ` : "";
 }
 
 function ask(person: Person, index: number, ack?: string): Step {
-  const lead = index === 0 ? 'After each question, just talk, and pause when you\'re done. <break time="400ms"/> ' : "";
+  const lead = index === 0 ? 'After each question, just talk, and pause when you\'re done. <break time="300ms"/> ' : "";
   return step("ask", `${said(ack)}${lead}${xml(person.questions[index])}`, `q${index}`, {
     q: String(index),
     question: person.questions[index],

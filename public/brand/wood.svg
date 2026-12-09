@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600" viewBox="0 0 900 600" preserveAspectRatio="none">
+  <filter id="figure" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0022 0.034" numOctaves="3" seed="11" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.14  0 0 0 0 0.07  1.6 0 0 0 -0.35"/>
+    <feComponentTransfer>
+      <feFuncA type="table" tableValues="0 .55 .05 .5 0 .6 .08 .45 0 .55 .05 .4 0"/>
+    </feComponentTransfer>
+  </filter>
+  <filter id="fibre" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0016 0.55" numOctaves="2" seed="3" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.10  0 0 0 0 0.05  2.4 0 0 0 -1.15"/>
+  </filter>
+  <filter id="sheen" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.003 0.02" numOctaves="2" seed="29" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.86  0 0 0 0 0.70  0 0 0 0 0.50  1.4 0 0 0 -0.62"/>
+  </filter>
+  <rect width="100%" height="100%" fill="#9A7048"/>
+  <rect width="100%" height="100%" filter="url(#sheen)"/>
+  <rect width="100%" height="100%" filter="url(#figure)"/>
+  <rect width="100%" height="100%" filter="url(#fibre)"/>
+</svg>

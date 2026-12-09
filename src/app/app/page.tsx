@@ -51,7 +51,7 @@ export default function Dashboard() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Your check-ins</h1>
+          <h1 className="font-display text-4xl font-medium tracking-[-0.012em]">Your check-ins</h1>
           <p className="mt-1 text-muted">Everyone you call, how they sounded, and what’s next.</p>
         </div>
         {people.length < 5 && (
@@ -95,7 +95,7 @@ export default function Dashboard() {
 
       {people.length === 0 ? (
         <div className="card flex flex-col items-center px-6 py-16 text-center">
-          <h2 className="font-display text-2xl font-semibold">Who would you like to hear from?</h2>
+          <h2 className="font-display text-3xl font-medium">Who would you like to hear from?</h2>
           <p className="mt-2 max-w-md text-muted">
             Add a son at college, a parent who lives alone, or a friend home after surgery. It takes two minutes.
           </p>
@@ -114,7 +114,7 @@ export default function Dashboard() {
               <Link
                 key={person.id}
                 href={`/app/p/${person.id}`}
-                className="card block p-5 transition hover:border-brand/50 hover:shadow-md"
+                className="card block p-6 transition duration-150 hover:-translate-y-0.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>

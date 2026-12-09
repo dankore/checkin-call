@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { backend, friendlyError, useSession } from "@/lib/backend";
+import { Drift } from "./landing/Reveal";
 import { Logo } from "./Logo";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
@@ -37,11 +38,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-5 py-12">
+    <div className="grid flex-1 lg:grid-cols-[1fr_1.1fr]">
+      <div className="flex flex-col items-center justify-center px-5 py-12">
       <Logo />
-      <form onSubmit={submit} className="card mt-8 w-full max-w-sm space-y-4 p-7">
+      <form onSubmit={submit} className="card mt-8 w-full max-w-sm space-y-5 p-8">
         <div>
-          <h1 className="font-display text-2xl font-semibold">{signup ? "Create your account" : "Welcome back"}</h1>
+          <h1 className="font-display text-3xl font-medium">{signup ? "Create your account" : "Welcome back"}</h1>
           <p className="mt-1 text-sm text-muted">
             {signup ? "Set up your first check-in in two minutes." : "Sign in to see your check-ins."}
           </p>
@@ -102,11 +104,25 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </button>
         <p className="text-center text-sm text-muted">
           {signup ? "Already have an account? " : "New here? "}
-          <Link href={signup ? "/login" : "/signup"} className="font-semibold text-brand hover:underline">
+          <Link href={signup ? "/login" : "/signup"} className="btn-quiet">
             {signup ? "Sign in" : "Create an account"}
           </Link>
         </p>
       </form>
+      </div>
+      <div className="relative hidden p-4 lg:block">
+        <Drift
+          src={signup ? "/photos/hero-grandma.jpg" : "/photos/family-kitchen.jpg"}
+          alt={
+            signup
+              ? "A grandmother laughing on the phone on her wooden porch in the morning sun"
+              : "A mother smiling at her phone over coffee while her child eats breakfast"
+          }
+          className="h-full min-h-[34rem] rounded-[var(--radius-panel)]"
+          strength={20}
+          priority
+        />
+      </div>
     </div>
   );
 }

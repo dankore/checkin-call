@@ -1,48 +1,268 @@
 @import "tailwindcss";
+@import "./signature.css";
 
-@theme {
-  --color-paper: #fbf7f0;
-  --color-card: #ffffff;
-  --color-ink: #1d2621;
-  --color-muted: #5d6a62;
-  --color-line: #e7e0d3;
-  --color-brand: #1f6f54;
-  --color-brand-dark: #165440;
-  --color-brand-soft: #e3f1ea;
-  --color-warm: #e8a33d;
-  --color-warm-soft: #fdf1dc;
-  --color-urgent: #b4401a;
-  --color-urgent-soft: #fbe6dd;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+@custom-variant night (&:where([data-mode="night"], [data-mode="night"] *));
+
+:root {
+  --sig-brand: var(--silver-800);
+  --sig-brand-strong: var(--silver-900);
+  --sig-brand-soft: var(--silver-100);
+  --sig-error-soft: color-mix(in oklch, var(--kola-red) 12%, var(--harmattan));
+  --sig-success-soft: color-mix(in oklch, var(--cashew-leaf) 14%, var(--harmattan));
+  color-scheme: light;
+}
+:root[data-mode="night"] {
+  --sig-brand: var(--silver-200);
+  --sig-brand-strong: var(--silver-50);
+  --sig-brand-soft: var(--charcoal-2);
+  --sig-error-soft: color-mix(in oklch, var(--kola-red) 22%, var(--night));
+  --sig-success-soft: color-mix(in oklch, var(--cashew-leaf) 22%, var(--night));
+  color-scheme: dark;
 }
 
+@theme inline {
+  --color-paper: var(--sig-paper);
+  --color-card: var(--sig-paper-2);
+  --color-sunken: var(--sig-paper-3);
+  --color-ink: var(--sig-ink);
+  --color-ink-2: var(--sig-ink-2);
+  --color-muted: var(--sig-muted);
+  --color-line: var(--sig-rule);
+  --color-line-strong: var(--sig-rule-strong);
+  --color-brand: var(--sig-brand);
+  --color-brand-dark: var(--sig-brand-strong);
+  --color-brand-soft: var(--sig-brand-soft);
+  --color-warm: var(--sig-lantern);
+  --color-warm-soft: var(--sig-warning-bg);
+  --color-gold-text: var(--sig-gold-text);
+  --color-urgent: var(--sig-error);
+  --color-urgent-soft: var(--sig-error-soft);
+  --color-ok: var(--sig-success-ink);
+  --color-ok-soft: var(--sig-success-soft);
+  --color-soil: var(--sig-soil);
+  --color-wood: var(--wood-500);
+  --color-wood-deep: var(--wood-700);
+  --color-laterite: var(--laterite-500);
+  --color-laterite-deep: var(--laterite-600);
+  --color-silver: var(--silver-300);
+  --color-silver-50: var(--silver-50);
+  --color-silver-100: var(--silver-100);
+  --color-silver-200: var(--silver-200);
+  --color-silver-500: var(--silver-500);
+  --color-silver-700: var(--silver-700);
+  --color-gold: var(--gold-400);
+  --color-gold-300: var(--gold-300);
+  --color-charcoal: var(--charcoal);
+  --color-night: var(--night);
+  --font-sans: var(--font-onest), "Noto Sans", ui-sans-serif, sans-serif;
+  --font-display: var(--font-garamond), "Noto Serif", ui-serif, serif;
+}
+
+html {
+  background: var(--sig-paper);
+}
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--sig-paper);
+  color: var(--sig-ink);
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
+  font-synthesis: none;
+  transition: background-color var(--dur-long) var(--ease-settle), color var(--dur-long) var(--ease-settle);
+}
+:focus-visible {
+  outline: 2px solid var(--sig-focus);
+  outline-offset: 3px;
 }
 
+/* Buttons: platinum for the main action, glass for the second, quiet for cancel. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.625rem 1.5rem;
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner, round);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  overflow: hidden;
+  transition: transform var(--dur-micro) var(--ease-settle), box-shadow var(--dur-micro) var(--ease-settle),
+    background-color var(--dur-micro) var(--ease-settle), color var(--dur-micro) var(--ease-settle);
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
 }
 @utility btn-primary {
-  @apply btn bg-brand text-white hover:bg-brand-dark;
+  @apply btn;
+  color: var(--charcoal);
+  background: var(--metal-brush), var(--metal-silver);
+  box-shadow: inset 0 1px 0 var(--silver-50), inset 0 calc(-1 * var(--soil-line-control)) 0 var(--sig-soil),
+    var(--shadow-lift);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, oklch(100% 0 0 / 0.55) 50%, transparent 65%);
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+  &:hover:not(:disabled)::after {
+    transform: translateX(120%);
+    transition: transform 700ms var(--ease-settle);
+  }
+}
+@utility btn-gold {
+  @apply btn;
+  color: var(--charcoal);
+  background: var(--metal-gold);
+  box-shadow: inset 0 1px 0 var(--gold-100), inset 0 calc(-1 * var(--soil-line-control)) 0 var(--sig-soil),
+    0 10px 30px -12px color-mix(in oklch, var(--gold-400) 70%, transparent);
 }
 @utility btn-ghost {
-  @apply btn border border-line bg-card text-ink hover:border-brand hover:text-brand;
+  @apply btn;
+  color: var(--sig-ink);
+  background: var(--sig-glass-strong);
+  backdrop-filter: blur(var(--blur-frost)) saturate(150%);
+  box-shadow: inset 0 0 0 1px var(--sig-rule-strong), inset 0 calc(-1 * var(--soil-line-control)) 0 var(--sig-soil);
+  &:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1px var(--silver-500), inset 0 calc(-1 * var(--soil-line-control)) 0 var(--sig-soil);
+  }
+}
+@utility btn-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--sig-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--silver-400);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color var(--dur-micro) var(--ease-settle);
+  &:hover {
+    text-decoration-color: var(--laterite-500);
+  }
 }
 @utility btn-danger {
-  @apply btn border border-urgent/30 bg-card text-urgent hover:bg-urgent-soft;
+  @apply btn;
+  color: var(--sig-error);
+  background: var(--sig-paper-2);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sig-error) 35%, transparent);
+  &:hover:not(:disabled) {
+    background: var(--sig-error-soft);
+  }
 }
+
+/* Grounded card: the soil line along the bottom edge. */
 @utility card {
-  @apply rounded-2xl border border-line bg-card shadow-[0_1px_2px_rgba(29,38,33,0.04)];
+  border-radius: var(--radius-card);
+  corner-shape: var(--corner, round);
+  background: var(--sig-paper-2);
+  box-shadow: inset 0 calc(-1 * var(--soil-line)) 0 var(--sig-soil), inset 0 0 0 1px var(--sig-rule), var(--shadow-lift);
+}
+/* Kado Glass, always over something real. */
+@utility glass {
+  position: relative;
+  border-radius: var(--radius-panel);
+  corner-shape: var(--corner, round);
+  background: var(--sig-glass);
+  backdrop-filter: blur(var(--blur-frost)) saturate(160%);
+  box-shadow: inset 0 1px 0 var(--sig-glass-edge), inset 0 0 0 1px var(--sig-rule-strong), var(--shadow-float);
 }
 @utility field {
-  @apply w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-[15px] outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-4 focus:ring-brand/10;
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-control);
+  corner-shape: var(--corner, round);
+  border: 1px solid var(--sig-field-edge);
+  background: var(--sig-paper);
+  color: var(--sig-ink);
+  padding: 0.625rem 0.875rem;
+  font-size: var(--text-md);
+  outline: none;
+  transition: border-color var(--dur-micro) var(--ease-settle), box-shadow var(--dur-micro) var(--ease-settle);
+  &::placeholder {
+    color: var(--sig-muted);
+    opacity: 0.7;
+  }
+  &:focus {
+    border-color: var(--sig-ink);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--silver-400) 45%, transparent);
+  }
 }
 @utility label {
-  @apply mb-1.5 block text-sm font-semibold text-ink;
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--sig-ink);
 }
 @utility hint {
-  @apply mt-1 text-xs text-muted;
+  margin-top: 0.375rem;
+  font-size: var(--text-caption);
+  color: var(--sig-muted);
+}
+/* Selected segment or choice: silver metal with a soil line. */
+@utility seg-on {
+  color: var(--charcoal);
+  background: var(--metal-brush), var(--metal-silver);
+  box-shadow: inset 0 1px 0 var(--silver-50), inset 0 calc(-1 * var(--soil-line-control)) 0 var(--sig-soil), var(--shadow-rest);
+}
+@utility seg-off {
+  color: var(--sig-muted);
+  background: var(--sig-paper-2);
+  box-shadow: inset 0 0 0 1px var(--sig-rule-strong);
+  &:hover {
+    color: var(--sig-ink);
+  }
+}
+@utility text-display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-display);
+  line-height: var(--leading-display);
+  letter-spacing: var(--tracking-display);
+}
+@utility text-section {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-section);
+  line-height: var(--leading-head);
+  letter-spacing: var(--tracking-head);
+}
+@utility text-h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--text-h3);
+  line-height: var(--leading-head);
+  letter-spacing: var(--tracking-head);
+}
+@utility text-lead {
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+/* The ground: raw wood with a laterite seam on top. */
+@utility ground {
+  background: var(--wood-veil), var(--tex-wood) center / 600px auto, var(--wood-700);
+  box-shadow: inset 0 3px 0 var(--laterite-500);
+  color: var(--silver-50);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

@@ -17,16 +17,16 @@ export function MoodChart({ calls }: { calls: Call[] }) {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-24 w-full" role="img" aria-label="Mood over recent calls">
       {[1, 3, 5].map((m) => (
-        <line key={m} x1="0" x2={w} y1={y(m)} y2={y(m)} stroke="#e7e0d3" strokeDasharray="3 4" />
+        <line key={m} x1="0" x2={w} y1={y(m)} y2={y(m)} stroke="var(--sig-rule-strong)" strokeDasharray="3 4" />
       ))}
-      <path d={path} fill="none" stroke="#1f6f54" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={path} fill="none" stroke="var(--chart-1)" strokeWidth="2.5" strokeLinejoin="round" />
       {points.map((c, i) => (
         <circle
           key={c.id}
           cx={x(i)}
           cy={y(c.mood!)}
           r="4.5"
-          fill={c.concern === "urgent" ? "#b4401a" : c.concern === "watch" ? "#e8a33d" : "#1f6f54"}
+          fill={c.concern === "urgent" ? "var(--sig-error)" : c.concern === "watch" ? "var(--gold-500)" : "var(--chart-1)"}
         />
       ))}
     </svg>

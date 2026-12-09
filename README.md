@@ -33,7 +33,7 @@ EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
 
 | Path | What |
 |---|---|
-| `src/` | Next.js app: landing, sign-in, dashboard, person form and page |
+| `src/` | Next.js app: landing, sign-in, dashboard, person form and page, admin |
 | `migrations/` | Tables, row level security, caps as triggers |
 | `amplify.jsonc` | Amplify Gen 3 app config |
 | `worker/` | The Lambda: scheduler, call steps, Lex answers, Bedrock summary, emails |
@@ -41,6 +41,7 @@ EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
 | `infra/flows/` | Amazon Connect flow definitions |
 | `scripts/check-rls.mjs` | Row level security checks against local or preview |
 | `scripts/call-me.mjs` | Places a real test call on a preview deployment |
+| `scripts/make-admin.mjs` | Makes an account an admin, creating it if needed |
 
 ## Run it yourself
 
@@ -62,6 +63,15 @@ BACKEND_URL=$URL APP_URL=https://<your-app>.amplify.app ALERT_EMAIL=you@example.
 
 `infra/setup.sh` is safe to re-run. It saves the ids it creates in `infra/state.env` (not committed). The sender
 address for emails is set with `MAIL_FROM` and must be verified in SES.
+
+Make yourself an admin to see usage and switch countries on and off at `/admin`:
+
+```bash
+BACKEND_URL=$URL ADMIN_EMAIL=you@example.com node scripts/make-admin.mjs
+```
+
+A country can be switched on only after Amazon Connect allows outbound calls there. The US, Canada, Mexico and
+the UK are allowed by default; others need a request to AWS Support.
 
 ## Cost
 

@@ -103,7 +103,8 @@ async function dialDue() {
       continue;
     }
     const place = countryForPhone(person.phone);
-    if (!place.callable) {
+    const { data: switched } = await db().from("countries").select("callable").eq("id", place.id).maybeSingle();
+    if (!(switched as { callable?: boolean } | null)?.callable) {
       await moveCall(call.id, ["queued"], { status: "skipped", error: `Calls to ${place.name} aren't switched on yet.` });
       continue;
     }

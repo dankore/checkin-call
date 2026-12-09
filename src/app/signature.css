@@ -1,0 +1,228 @@
+/* Dankore Signature tokens v0.3, from github.com/dankore/dankore-signature (tokens.css). Roles renamed --color-* to --sig-* so Tailwind can own --color-*.
+   The signature is Platinum silver, Antique gold and Raw wood, in day and night. Finishes (bottom of file) are for physical products only. */
+
+:root {
+  /* Platinum silver, the first colour. Lightness is fixed; a finish may change hue and chroma. */
+  --silver-h: 252;
+  --silver-c: 0.016;
+  --silver-50: oklch(97.8% calc(var(--silver-c) * 0.3) var(--silver-h));
+  --silver-100: oklch(94.8% calc(var(--silver-c) * 0.6) var(--silver-h));
+  --silver-200: oklch(90.5% calc(var(--silver-c) * 0.8) var(--silver-h));
+  --silver-300: oklch(84.3% var(--silver-c) var(--silver-h));
+  --silver-400: oklch(76.4% calc(var(--silver-c) * 1.3) var(--silver-h));
+  --silver-500: oklch(67.4% calc(var(--silver-c) * 1.5) var(--silver-h));
+  --silver-600: oklch(57.3% calc(var(--silver-c) * 1.6) var(--silver-h));
+  --silver-700: oklch(46.9% calc(var(--silver-c) * 1.6) var(--silver-h));
+  --silver-800: oklch(36.2% calc(var(--silver-c) * 1.3) var(--silver-h));
+  --silver-900: oklch(26.3% calc(var(--silver-c) * 0.8) var(--silver-h));
+
+  /* Antique gold, the second colour. */
+  --gold-h: 70;
+  --gold-c: 0.128;
+  --gold-100: oklch(94.1% calc(var(--gold-c) * 0.34) var(--gold-h));
+  --gold-200: oklch(88.4% calc(var(--gold-c) * 0.65) var(--gold-h));
+  --gold-300: oklch(81.6% calc(var(--gold-c) * 0.9) var(--gold-h));
+  --gold-400: oklch(74.3% var(--gold-c) var(--gold-h));
+  --gold-500: oklch(66.4% var(--gold-c) var(--gold-h));
+  --gold-600: oklch(56.4% calc(var(--gold-c) * 0.87) var(--gold-h));
+  --gold-700: oklch(45.9% calc(var(--gold-c) * 0.69) var(--gold-h));
+
+  /* Kado earth. */
+  --laterite-200: oklch(81.5% 0.060 51);
+  --laterite-400: oklch(62.9% 0.120 45);
+  --laterite-500: oklch(53.7% 0.127 41);
+  --laterite-600: oklch(45.9% 0.112 40);
+  --laterite-700: oklch(36.8% 0.088 39);
+  --wood-300: oklch(74.3% 0.069 68);
+  --wood-500: oklch(57.9% 0.077 64);
+  --wood-700: oklch(43.7% 0.060 61);
+  --thatch: oklch(76.2% 0.073 83);
+  --charcoal: oklch(22.5% 0.006 56);
+  --charcoal-2: oklch(27.2% 0.008 59);
+  --night: oklch(18.4% 0.004 49);
+  --harmattan: oklch(96.6% 0.002 146);
+  --cashew-leaf: oklch(49.2% 0.081 134);
+  --kola-red: oklch(49.4% 0.155 28);
+
+  /* Roles: day. */
+  --sig-paper: var(--harmattan);
+  --sig-paper-2: var(--silver-100);
+  --sig-paper-3: var(--silver-200);
+  --sig-ink: var(--charcoal);
+  --sig-ink-2: var(--silver-800);
+  --sig-muted: var(--silver-700);
+  --sig-rule: var(--silver-200);
+  --sig-rule-strong: var(--silver-300);
+  --sig-accent: var(--silver-300);
+  --sig-accent-ink: var(--charcoal);
+  --sig-lantern: var(--gold-400);
+  --sig-lantern-ink: var(--charcoal);
+  --sig-gold-text: var(--gold-700);
+  --sig-soil: var(--wood-500);
+  --sig-soil-deep: var(--wood-700);
+  --sig-focus: var(--charcoal);
+  --sig-focus-halo: var(--gold-400);
+  --sig-success: var(--cashew-leaf);
+  --sig-error: var(--kola-red);
+  --sig-warning: var(--gold-700);
+  --sig-warning-bg: var(--gold-100);
+  --sig-info: var(--silver-700);
+  --sig-info-bg: var(--silver-100);
+
+  /* Charts, in this order. Label lines directly; never let colour be the only difference. */
+  --chart-1: var(--silver-600);
+  --chart-2: var(--gold-500);
+  --chart-3: var(--wood-700);
+  --chart-4: var(--laterite-500);
+  --chart-5: var(--cashew-leaf);
+  --chart-6: var(--thatch);
+  --sig-on-soil: var(--silver-50);
+  --sig-glass: oklch(100% 0 0 / 0.56);
+  --sig-glass-strong: oklch(100% 0 0 / 0.74);
+  --sig-glass-clear: oklch(99.5% 0.002 240 / 0.44);
+  --sig-glass-edge: oklch(100% 0 0 / 0.9);
+  --sig-shadow: oklch(22.5% 0.006 56 / 0.28);
+  --sig-field-edge: var(--silver-600);
+  --sig-success-ink: oklch(42% 0.08 134);
+  --sig-on-soil-soft: oklch(97% 0.004 60 / 0.86);
+
+  /* Light and shade washes, for highlights, edges and depth. */
+  --light-08: oklch(99.5% 0.002 240 / 0.08);
+  --light-10: oklch(99.5% 0.002 240 / 0.1);
+  --light-20: oklch(99.5% 0.002 240 / 0.2);
+  --light-36: oklch(99.5% 0.002 240 / 0.36);
+  --light-42: oklch(99.5% 0.002 240 / 0.42);
+  --light-50: oklch(99.5% 0.002 240 / 0.5);
+  --light-55: oklch(99.5% 0.002 240 / 0.55);
+  --light-80: oklch(99.5% 0.002 240 / 0.8);
+  --light-90: oklch(99.5% 0.002 240 / 0.9);
+  --shade-06: oklch(16% 0.006 56 / 0.06);
+  --shade-08: oklch(16% 0.006 56 / 0.08);
+  --shade-20: oklch(16% 0.006 56 / 0.2);
+  --shade-30: oklch(16% 0.006 56 / 0.3);
+  --shade-35: oklch(16% 0.006 56 / 0.35);
+  --shade-50: oklch(16% 0.006 56 / 0.5);
+  --mask-solid: linear-gradient(oklch(0% 0.005 56) 0 0);
+  --soil-veil: linear-gradient(oklch(30% 0.08 39 / 0.55), oklch(30% 0.08 39 / 0.55));
+  --wood-veil: linear-gradient(oklch(28% 0.05 60 / 0.6), oklch(28% 0.05 60 / 0.6));
+
+  /* Metal finishes. */
+  --metal-silver: linear-gradient(135deg, var(--silver-50) 0%, var(--silver-300) 30%, var(--silver-100) 52%, var(--silver-400) 78%, var(--silver-200) 100%);
+  --metal-silver-rim: linear-gradient(160deg, var(--silver-50), var(--silver-400) 40%, var(--silver-100) 62%, var(--silver-500));
+  --metal-gold: linear-gradient(135deg, var(--gold-200) 0%, var(--gold-400) 34%, var(--gold-300) 55%, var(--gold-500) 100%);
+  --metal-brush: repeating-linear-gradient(90deg, oklch(100% 0 0 / 0.16) 0 1px, transparent 1px 3px);
+
+  /* Finish chips, drawn with fixed values so each card shows its own metal on any page. */
+  --finish-silver-platinum: linear-gradient(135deg, #f5f8fb 0%, #c4ccd6 30%, #e9eef4 52%, #a9b4c0 78%, #dae0e8 100%);
+  --finish-silver-moon: linear-gradient(135deg, #f7f8f9 0%, #c8cccf 30%, #eceef0 52%, #aeb3b7 78%, #dde0e2 100%);
+  --finish-silver-sterling: linear-gradient(135deg, #f9f7f5 0%, #cfcbc4 30%, #f0ede9 52%, #b7b1a8 78%, #e3dfd9 100%);
+  --finish-gold-antique: linear-gradient(135deg, #fdd09d 0%, #df9c47 34%, #f3b56c 55%, #c5842a 100%);
+  --finish-gold-champagne: linear-gradient(135deg, #e6d8b6 0%, #bfaa77 34%, #d4c193 55%, #a6915f 100%);
+  --finish-gold-lantern: linear-gradient(135deg, #f3d4a0 0%, #d1a44e 34%, #e6bc72 55%, #b88b33 100%);
+
+  /* Materials. */
+  --tex-wood: url("/brand/wood.svg");
+  --tex-laterite: url("/brand/laterite.svg");
+
+  /* Type. */
+  --font-display: "EB Garamond", "Noto Serif", ui-serif, serif;
+  --font-body: "Onest", "Noto Sans", ui-sans-serif, sans-serif;
+  --font-outlier: "Noto Sans Mono", ui-monospace, monospace;
+
+  --text-caption: 0.875rem;   /* 14 */
+  --text-sm: 0.9375rem;       /* 15 */
+  --text-md: 1.0625rem;       /* 17, body */
+  --text-lg: 1.25rem;         /* 20, lead */
+  --text-title: 1.625rem;     /* 26 */
+  --text-h3: clamp(1.75rem, 1.2vw + 1.3rem, 2.25rem);
+  --text-section: clamp(2.5rem, 3vw + 1.25rem, 4rem);
+  --text-display: clamp(3.25rem, 6vw + 1rem, 6.75rem);
+  --leading-display: 0.98;
+  --leading-head: 1.08;
+  --leading-body: 1.6;
+  --tracking-display: -0.022em;
+  --tracking-head: -0.012em;
+  --weight-display: 500;
+  --weight-body: 400;
+  --weight-strong: 600;
+
+  /* Space: 4px root. */
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px;
+  --space-lg: 24px; --space-xl: 32px; --space-2xl: 48px; --space-3xl: 64px; --space-4xl: 96px; --space-5xl: 144px;
+
+  /* River-stone corners. */
+  --radius-xs: 6px;      /* checks, tiny tags */
+  --radius-sm: 10px;     /* inputs in dense UI, chips inside cards */
+  --radius-control: 14px; /* buttons, inputs, segmented */
+  --radius-card: 24px;   /* cards, tiles */
+  --radius-panel: 32px;  /* sheets, hero glass, modals */
+  --radius-pill: 999px;  /* status chips, toggles only */
+  --radius-icon: 22.4%;  /* app icons */
+
+  /* The soil line: the Kado ground under every grounded thing. */
+  --soil-line: 3px;
+  --soil-line-control: 2px;
+
+  --rule-hair: 1px;
+  --blur-clear: 10px; --blur-frost: 22px; --blur-haze: 40px;
+  --shadow-rest: 0 1px 2px var(--sig-shadow);
+  --shadow-lift: 0 18px 40px -22px var(--sig-shadow), 0 2px 6px -2px var(--sig-shadow);
+  --shadow-float: 0 34px 70px -30px var(--sig-shadow), 0 6px 16px -8px var(--sig-shadow);
+
+  /* Motion: a village evening. */
+  --ease-settle: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --dur-micro: 140ms; --dur-short: 240ms; --dur-long: 480ms;
+
+  --container: 1240px; --gutter: 56px; --gap-columns: 24px;
+  --section-gap: 144px;
+  --z-raised: 10; --z-sticky-nav: 300; --z-toast: 500;
+}
+
+@supports (corner-shape: squircle) {
+  :root {
+    --radius-control: 22px; --radius-card: 38px; --radius-panel: 52px;
+    --corner: squircle;
+  }
+}
+
+/* Night in Kado. */
+:root[data-mode="night"] {
+  --sig-paper: var(--night);
+  --sig-paper-2: var(--charcoal);
+  --sig-paper-3: var(--charcoal-2);
+  --sig-ink: var(--silver-100);
+  --sig-ink-2: var(--silver-300);
+  --sig-muted: var(--silver-500);
+  --sig-rule: oklch(100% 0 0 / 0.1);
+  --sig-rule-strong: oklch(100% 0 0 / 0.18);
+  --sig-lantern: var(--gold-300);
+  --sig-gold-text: var(--gold-300);
+  --sig-soil: var(--wood-300);
+  --sig-focus: var(--silver-50);
+  --sig-focus-halo: var(--gold-300);
+  --sig-glass: oklch(100% 0 0 / 0.08);
+  --sig-glass-strong: oklch(100% 0 0 / 0.13);
+  --sig-glass-clear: oklch(100% 0 0 / 0.04);
+  --sig-glass-edge: oklch(100% 0 0 / 0.28);
+  --sig-shadow: oklch(0% 0 0 / 0.55);
+  --sig-field-edge: var(--silver-500);
+  --sig-success-ink: oklch(78% 0.1 134);
+  --sig-error: oklch(72% 0.13 28);
+  --sig-warning: var(--gold-300);
+  --sig-warning-bg: oklch(30% 0.05 70);
+  --sig-info: var(--silver-300);
+  --sig-info-bg: var(--charcoal-2);
+  --chart-1: var(--silver-300);
+  --chart-2: var(--gold-300);
+  --chart-3: var(--wood-300);
+  --chart-4: var(--laterite-400);
+  --chart-5: oklch(70% 0.1 134);
+  --chart-6: var(--thatch);
+}
+
+/* Finishes: for things you can hold (a bicycle, a car, furniture, packaging). Screens always use the signature. */
+:root[data-finish="moon"] { --silver-h: 240; --silver-c: 0.006; --gold-h: 88; --gold-c: 0.072; }
+:root[data-finish="sterling"] { --silver-h: 78; --silver-c: 0.011; --gold-h: 81; --gold-c: 0.116; --sig-soil: var(--laterite-500); --sig-soil-deep: var(--laterite-700); }
+:root[data-finish="sterling"][data-mode="night"] { --sig-soil: var(--laterite-400); }

@@ -2,10 +2,10 @@ import { LIVE_STATUSES, MOOD_TEXT, STATUS_TEXT } from "@/lib/format";
 import type { Call, Person } from "@/lib/types";
 
 const TONE = {
-  good: "bg-brand-soft text-brand-dark",
-  warn: "bg-warm-soft text-[#8a5a12]",
+  good: "bg-ok-soft text-ok",
+  warn: "bg-warm-soft text-gold-text",
   bad: "bg-urgent-soft text-urgent",
-  neutral: "bg-paper text-muted",
+  neutral: "bg-sunken text-muted",
 };
 
 function Pill({ tone, children }: { tone: keyof typeof TONE; children: React.ReactNode }) {
