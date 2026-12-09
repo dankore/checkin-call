@@ -212,6 +212,20 @@ body {
   backdrop-filter: blur(var(--blur-frost)) saturate(160%);
   box-shadow: inset 0 1px 0 var(--sig-glass-edge), inset 0 0 0 1px var(--sig-rule-strong), var(--shadow-float);
 }
+/* One container for bars and content, so the header lines up with everything under it. */
+@utility shell {
+  width: 100%;
+  max-width: var(--shell-max, 1240px);
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 1.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 2rem;
+  }
+}
+
 /* Edge-to-edge frost for phone bars: the top bar and the tab bar. */
 @utility glass-bar {
   background: color-mix(in oklab, var(--sig-paper) 84%, transparent);

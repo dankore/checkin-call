@@ -61,21 +61,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="flex flex-1 flex-col" style={{ "--shell-max": "1088px" } as React.CSSProperties}>
       {/* Phone: a thin bar under the status bar. */}
       <header
         className="glass-bar sticky top-0 z-[300] md:hidden"
         style={{ paddingTop: "var(--safe-top)", boxShadow: "inset 0 -1px 0 var(--sig-rule)" }}
       >
-        <div className="flex h-14 items-center justify-between px-4">
-          <Logo href="/app" />
+        <div className="shell flex h-14 items-center justify-between">
+          <Logo href="/app" compact />
           <ModeSwitch compact />
         </div>
       </header>
 
       {/* Tablet and desktop: the floating glass bar. */}
-      <header className="sticky top-0 z-[300] hidden px-4 pt-4 md:block">
-        <div className="glass mx-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2.5">
+      <header className="shell sticky top-0 z-[300] hidden pt-4 md:block">
+        <div className="glass flex w-full items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2.5">
           <Logo href="/app" />
           {user && (
             <div className="flex items-center gap-3 text-sm">
@@ -94,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+2rem)] sm:px-5 md:py-10">
+      <main className="shell flex-1 pt-6 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+2rem)] md:py-10">
         {loading || !user ? (
           <p className="text-muted">Checking sign-in…</p>
         ) : (

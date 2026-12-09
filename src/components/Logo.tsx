@@ -39,7 +39,16 @@ export function Mark({ className = "h-9 w-9" }: { className?: string }) {
   );
 }
 
-export function Logo({ href = "/", tone = "ink" }: { href?: string; tone?: "ink" | "light" }) {
+/** `compact` shows only the mark (the phone bars); the name stays for screen readers. */
+export function Logo({
+  href = "/",
+  tone = "ink",
+  compact = false,
+}: {
+  href?: string;
+  tone?: "ink" | "light";
+  compact?: boolean;
+}) {
   return (
     <Link
       href={href}
@@ -48,7 +57,7 @@ export function Logo({ href = "/", tone = "ink" }: { href?: string; tone?: "ink"
       }`}
     >
       <Mark />
-      CheckIn Call
+      <span className={compact ? "sr-only" : undefined}>CheckIn Call</span>
     </Link>
   );
 }

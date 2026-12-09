@@ -49,7 +49,7 @@ export default function Home() {
       <main className="flex-1">
         {/* Hero: their lives, not our product. */}
         <section id="top" className="relative overflow-hidden pt-[calc(var(--safe-top)+5.5rem)] md:pt-32">
-          <div className="mx-auto grid w-full max-w-[1240px] items-center gap-12 px-5 pb-24 sm:px-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
+          <div className="shell grid items-center gap-12 pb-24 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
             <Reveal>
               <p className="text-sm font-semibold text-gold-text">Peace of mind, on a schedule</p>
               <h1 className="text-display mt-5">Hear from the people you love. Every day.</h1>
@@ -75,7 +75,7 @@ export default function Home() {
         </section>
 
         {/* Moments */}
-        <section id="moments" className="scroll-mt-16 mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-36">
+        <section id="moments" className="shell scroll-mt-16 py-24 sm:py-36">
           <Reveal className="max-w-2xl">
             <h2 className="text-section">The call is short. The calm lasts all day.</h2>
             <p className="text-lead mt-5 text-ink-2">
@@ -100,7 +100,7 @@ export default function Home() {
         </section>
 
         {/* One call, start to finish */}
-        <section className="mx-auto grid w-full max-w-[1240px] items-center gap-12 px-5 pb-24 sm:px-14 sm:pb-36 lg:grid-cols-2 lg:gap-20">
+        <section className="shell grid items-center gap-12 pb-24 sm:pb-36 lg:grid-cols-2 lg:gap-20">
           <Reveal>
             <p className="text-sm font-semibold text-gold-text">Listen in</p>
             <h2 className="text-section mt-4">It sounds like a friend checking in.</h2>
@@ -122,7 +122,7 @@ export default function Home() {
 
         {/* How it works */}
         <section id="how" className="scroll-mt-16 border-y border-line bg-card">
-          <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-32">
+          <div className="shell py-24 sm:py-32">
             <Reveal>
               <h2 className="text-section max-w-2xl">Two minutes to set up. Then it just happens.</h2>
             </Reveal>
@@ -145,7 +145,7 @@ export default function Home() {
 
         {/* Trust, set on raw wood */}
         <section id="trust" className="scroll-mt-16 ground">
-          <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-32">
+          <div className="shell py-24 sm:py-32">
             <Reveal>
               <h2 className="text-section max-w-2xl text-silver-50">Built to be trusted with the people you love.</h2>
             </Reveal>
@@ -167,7 +167,7 @@ export default function Home() {
         </section>
 
         {/* Close */}
-        <section className="mx-auto w-full max-w-[1240px] px-5 py-24 text-center sm:px-14 sm:py-36">
+        <section className="shell py-24 text-center sm:py-36">
           <Reveal>
             <h2 className="text-section mx-auto max-w-3xl">Who would you like to hear from tomorrow morning?</h2>
             <p className="text-lead mx-auto mt-5 max-w-xl text-ink-2">Set up the first check-in tonight.</p>
