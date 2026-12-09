@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@aws-amplifygen3/backend-client-js";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let client: ReturnType<typeof createClient<any>> | undefined;
@@ -35,7 +35,11 @@ export function useSession() {
     };
   }, []);
 
-  return state;
+  const rename = useCallback((name: string) => {
+    setState((s) => (s.user ? { ...s, user: { ...s.user, name } } : s));
+  }, []);
+
+  return { ...state, rename };
 }
 
 const FRIENDLY: Record<string, string> = {
@@ -44,6 +48,9 @@ const FRIENDLY: Record<string, string> = {
   USER_ALREADY_EXISTS: "There's already an account with that email. Sign in instead.",
   PASSWORD_TOO_SHORT: "Use at least 8 characters for your password.",
   INVALID_EMAIL: "That email address doesn't look right.",
+  INVALID_OTP: "That code isn't right. Check the email and try again.",
+  OTP_EXPIRED: "That code has expired. Send a new one.",
+  TOO_MANY_ATTEMPTS: "Too many wrong codes. Send a new one.",
   over_request_rate_limit: "Too many tries. Wait a minute and try again.",
   "42501": "You don't have permission to do that.",
 };

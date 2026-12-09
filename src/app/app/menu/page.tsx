@@ -17,10 +17,13 @@ export default function MenuPage() {
         <span className="seg-on grid h-14 w-14 shrink-0 place-items-center rounded-full font-display text-2xl">
           {initial}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {user.name && <p className="truncate text-lg font-semibold">{user.name}</p>}
           <p className="truncate text-ink-2">{user.email}</p>
         </div>
+        <Link href="/app/welcome" className="btn-quiet shrink-0 text-sm">
+          {user.name ? "Edit name" : "Add your name"}
+        </Link>
       </section>
 
       <section className="card divide-y divide-line">

@@ -18,7 +18,6 @@ export const metadata: Metadata = {
   applicationName: "CheckIn Call",
   appleWebApp: { capable: true, title: "CheckIn", statusBarStyle: "default" },
   formatDetection: { telephone: false },
-  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {

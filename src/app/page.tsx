@@ -46,7 +46,7 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <SiteNav />
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         {/* Hero: their lives, not our product. */}
         <section id="top" className="relative overflow-hidden pt-[calc(var(--safe-top)+5.5rem)] md:pt-32">
           <div className="shell grid items-center gap-12 pb-24 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
@@ -110,7 +110,7 @@ export default function Home() {
             </p>
           </Reveal>
           <Reveal delay={0.15} className="relative">
-            <div className="absolute -inset-6 -z-10 overflow-hidden rounded-[var(--radius-panel)] sm:-inset-10" aria-hidden>
+            <div className="absolute inset-x-0 -inset-y-6 -z-10 overflow-hidden rounded-[var(--radius-panel)] sm:-inset-y-10 xl:-inset-x-10" aria-hidden>
               <div
                 className="h-full w-full scale-110 bg-cover bg-center opacity-70 blur-[2px]"
                 style={{ backgroundImage: "url(/photos/hero-grandma.jpg)" }}

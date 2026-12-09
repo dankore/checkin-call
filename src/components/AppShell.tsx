@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 import { ModeSwitch } from "./ModeSwitch";
 import { TabBar, type Tab } from "./TabBar";
 
-type Shell = { user: SessionUser; admin: boolean; signOut: () => Promise<void> };
+type Shell = { user: SessionUser; admin: boolean; signOut: () => Promise<void>; rename: (name: string) => void };
 
 const ShellContext = createContext<Shell | null>(null);
 
@@ -29,7 +29,7 @@ export function useShell(): Shell {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading } = useSession();
+  const { user, loading, rename } = useSession();
   const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
@@ -98,7 +98,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {loading || !user ? (
           <p className="text-muted">Checking sign-in…</p>
         ) : (
-          <ShellContext.Provider value={{ user, admin, signOut }}>{children}</ShellContext.Provider>
+          <ShellContext.Provider value={{ user, admin, signOut, rename }}>{children}</ShellContext.Provider>
         )}
       </main>
 
