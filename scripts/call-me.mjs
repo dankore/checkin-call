@@ -1,4 +1,4 @@
-// Places a real test check-in call on a preview deployment: signs in (or signs up) a test account,
+// Places a real test check-in call: signs in (or signs up) a test account,
 // makes sure one person with TEST_PHONE exists, and queues a "Call now".
 // AMPLIFY_BACKEND_URL=... AMPLIFY_BACKEND_PUBLISHABLE_KEY=... TEST_EMAIL=... TEST_PASSWORD=... \
 //   TEST_PHONE=+13195550100 ALERT_EMAIL=... node scripts/call-me.mjs
