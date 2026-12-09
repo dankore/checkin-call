@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CheckIn Call
 
-## Getting Started
+Scheduled phone check-ins for the people you care about. You set who to call, when, and what to ask.
+They answer on any phone, with no app. You get a summary after each call, and an alert when something is off.
 
-First, run the development server:
+Plan, architecture and hackathon checklist: [`docs/PLAN.md`](docs/PLAN.md).
+
+## Stack
+
+Next.js 16 + AWS Amplify Gen 3 (hosting, managed Postgres, sign-in). Calls through Amazon Connect,
+transcripts through Amazon Transcribe, summaries through Amazon Bedrock.
+
+## Run locally
+
+Needs Node.js 22.12+, the latest AWS CLI v2 (`aws amplifygen3`) and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+aws amplifygen3 local run --port 3301   # local backend + dev server on http://localhost:3300
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Dankore setup (Mac source, Omen build)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The Mac has no Docker and little disk, so the source lives on the Mac and everything runs on the Omen:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+deploy/omen-dev.sh install   # rsync + npm ci on the Omen
+deploy/omen-dev.sh up        # start local backend + dev server (background)
+deploy/omen-dev.sh tunnel    # then open http://localhost:3300 on the Mac
+deploy/omen-dev.sh check     # lint, typecheck, build
+```
 
-## Learn More
+## Deploy
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+aws amplifygen3 deploy        # preview environment
+```

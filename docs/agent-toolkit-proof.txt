@@ -1,0 +1,11 @@
+
+aws: [ERROR]: An error occurred (ParamValidation): argument operation: Found invalid choice 'list-skills'
+
+
+usage: aws [options] <command> <subcommand> [<subcommand> ...] [parameters]
+To see help text, you can run:
+
+  aws help
+  aws <command> help
+  aws <command> <subcommand> help
+Installed Wed Dec  9 07:46:17 CST 2026 with: aws agent-toolkit add-skill --skill-name aws-amplify --agent cursor
