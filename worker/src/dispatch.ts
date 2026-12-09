@@ -65,7 +65,7 @@ async function sweepStuck() {
     }
     if (!(await hasEnded(call))) continue;
     const person = await getPerson(call.person_id);
-    if (person) await finish(call, person);
+    if (person) await finish(call.id, person, "ended");
   }
 }
 
@@ -121,7 +121,7 @@ async function dialDue() {
           SourcePhoneNumber: env.fromNumber,
           DestinationPhoneNumber: person.phone,
           ClientToken: call.id,
-          Attributes: { callId: call.id, voice: person.voice, stage: "start", tries: "0", input: "-" },
+          Attributes: { callId: call.id, personId: person.id, voice: person.voice, stage: "start", tries: "0", input: "-", ack: "-" },
         }),
       );
       await moveCall(call.id, ["dialing", "in_progress"], { transaction_id: out.ContactId ?? null });

@@ -73,7 +73,10 @@ export async function processCall(callId: string) {
   if (!person) return;
 
   try {
-    const answers: Answer[] = claimed.answers;
+    const answers: Answer[] = person.questions.map(
+      (question) => claimed.answers.find((a) => a.question === question) ?? { question, transcript: "" },
+    );
+    await patchCall(callId, { answers });
 
     const { data: history } = await db()
       .from("calls")

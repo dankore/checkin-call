@@ -1,12 +1,33 @@
 {
   "Version": "2019-10-30",
-  "StartAction": "voice",
+  "StartAction": "logs",
   "Actions": [
+    {
+      "Identifier": "logs",
+      "Type": "UpdateFlowLoggingBehavior",
+      "Parameters": {
+        "FlowLoggingBehavior": "Enabled"
+      },
+      "Transitions": {
+        "NextAction": "voice"
+      }
+    },
     {
       "Identifier": "voice",
       "Type": "UpdateContactTextToSpeechVoice",
-      "Parameters": { "TextToSpeechVoice": "$.Attributes.voice", "TextToSpeechEngine": "Neural" },
-      "Transitions": { "NextAction": "step", "Errors": [{ "NextAction": "step", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "TextToSpeechVoice": "$.Attributes.voice",
+        "TextToSpeechEngine": "Neural"
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "step",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "step",
@@ -14,105 +35,274 @@
       "Parameters": {
         "LambdaFunctionARN": "__LAMBDA_ARN__",
         "InvocationTimeLimitSeconds": "8",
-        "ResponseValidation": { "ResponseType": "STRING_MAP" }
+        "ResponseValidation": {
+          "ResponseType": "STRING_MAP"
+        }
       },
-      "Transitions": { "NextAction": "save", "Errors": [{ "NextAction": "oops", "ErrorType": "NoMatchingError" }] }
+      "Transitions": {
+        "NextAction": "save",
+        "Errors": [
+          {
+            "NextAction": "oops",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "save",
       "Type": "UpdateContactAttributes",
-      "Parameters": { "Attributes": { "stage": "$.External.stage", "tries": "$.External.tries", "input": "-" } },
-      "Transitions": { "NextAction": "route", "Errors": [{ "NextAction": "oops", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Attributes": {
+          "stage": "$.External.stage",
+          "tries": "$.External.tries",
+          "input": "-",
+          "ack": "-"
+        }
+      },
+      "Transitions": {
+        "NextAction": "route",
+        "Errors": [
+          {
+            "NextAction": "oops",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "route",
       "Type": "Compare",
-      "Parameters": { "ComparisonValue": "$.External.action" },
+      "Parameters": {
+        "ComparisonValue": "$.External.action"
+      },
       "Transitions": {
         "NextAction": "oops",
         "Conditions": [
-          { "NextAction": "digits", "Condition": { "Operator": "Equals", "Operands": ["digits"] } },
-          { "NextAction": "ask", "Condition": { "Operator": "Equals", "Operands": ["ask"] } },
-          { "NextAction": "end", "Condition": { "Operator": "Equals", "Operands": ["end"] } }
+          {
+            "NextAction": "digits",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "digits"
+              ]
+            }
+          },
+          {
+            "NextAction": "ask",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "ask"
+              ]
+            }
+          },
+          {
+            "NextAction": "end",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "end"
+              ]
+            }
+          }
         ],
-        "Errors": [{ "NextAction": "oops", "ErrorType": "NoMatchingCondition" }]
+        "Errors": [
+          {
+            "NextAction": "oops",
+            "ErrorType": "NoMatchingCondition"
+          }
+        ]
       }
     },
     {
       "Identifier": "digits",
       "Type": "GetParticipantInput",
-      "Parameters": { "SSML": "$.External.ssml", "InputTimeLimitSeconds": "8", "StoreInput": "False" },
+      "Parameters": {
+        "SSML": "$.External.ssml",
+        "InputTimeLimitSeconds": "8",
+        "StoreInput": "False"
+      },
       "Transitions": {
         "NextAction": "in_none",
         "Conditions": [
-          { "NextAction": "in_1", "Condition": { "Operator": "Equals", "Operands": ["1"] } },
-          { "NextAction": "in_2", "Condition": { "Operator": "Equals", "Operands": ["2"] } }
+          {
+            "NextAction": "in_1",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "1"
+              ]
+            }
+          },
+          {
+            "NextAction": "in_2",
+            "Condition": {
+              "Operator": "Equals",
+              "Operands": [
+                "2"
+              ]
+            }
+          }
         ],
         "Errors": [
-          { "NextAction": "in_none", "ErrorType": "InputTimeLimitExceeded" },
-          { "NextAction": "in_none", "ErrorType": "NoMatchingCondition" },
-          { "NextAction": "in_none", "ErrorType": "NoMatchingError" }
+          {
+            "NextAction": "in_none",
+            "ErrorType": "InputTimeLimitExceeded"
+          },
+          {
+            "NextAction": "in_none",
+            "ErrorType": "NoMatchingCondition"
+          },
+          {
+            "NextAction": "in_none",
+            "ErrorType": "NoMatchingError"
+          }
         ]
       }
     },
     {
       "Identifier": "in_1",
       "Type": "UpdateContactAttributes",
-      "Parameters": { "Attributes": { "input": "1" } },
-      "Transitions": { "NextAction": "step", "Errors": [{ "NextAction": "step", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Attributes": {
+          "input": "1"
+        }
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "step",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "in_2",
       "Type": "UpdateContactAttributes",
-      "Parameters": { "Attributes": { "input": "2" } },
-      "Transitions": { "NextAction": "step", "Errors": [{ "NextAction": "step", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Attributes": {
+          "input": "2"
+        }
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "step",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "in_none",
       "Type": "UpdateContactAttributes",
-      "Parameters": { "Attributes": { "input": "none" } },
-      "Transitions": { "NextAction": "step", "Errors": [{ "NextAction": "step", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Attributes": {
+          "input": "none"
+        }
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "step",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "ask",
       "Type": "ConnectParticipantWithLexBot",
       "Parameters": {
         "SSML": "$.External.ssml",
-        "LexV2Bot": { "AliasArn": "__LEX_ALIAS_ARN__" },
+        "LexV2Bot": {
+          "AliasArn": "__LEX_ALIAS_ARN__"
+        },
         "LexSessionAttributes": {
           "callId": "$.Attributes.callId",
           "q": "$.External.q",
-          "x-amz-lex:audio:start-timeout-ms:*:*": "8000",
-          "x-amz-lex:audio:end-timeout-ms:*:*": "2500",
-          "x-amz-lex:audio:max-length-ms:*:*": "30000"
+          "x-amz-lex:audio:start-timeout-ms:*:*": "7000",
+          "x-amz-lex:audio:end-timeout-ms:*:*": "900",
+          "x-amz-lex:audio:max-length-ms:*:*": "30000",
+          "question": "$.External.question",
+          "from": "$.External.from"
         }
       },
       "Transitions": {
         "NextAction": "in_said",
         "Errors": [
-          { "NextAction": "in_said", "ErrorType": "NoMatchingCondition" },
-          { "NextAction": "in_said", "ErrorType": "NoMatchingError" }
+          {
+            "NextAction": "in_said",
+            "ErrorType": "NoMatchingCondition"
+          },
+          {
+            "NextAction": "in_said",
+            "ErrorType": "NoMatchingError"
+          }
         ]
       }
     },
     {
       "Identifier": "in_said",
       "Type": "UpdateContactAttributes",
-      "Parameters": { "Attributes": { "input": "said" } },
-      "Transitions": { "NextAction": "step", "Errors": [{ "NextAction": "step", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Attributes": {
+          "input": "said",
+          "ack": "$.Lex.SessionAttributes.ack"
+        }
+      },
+      "Transitions": {
+        "NextAction": "step",
+        "Errors": [
+          {
+            "NextAction": "step",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "end",
       "Type": "MessageParticipant",
-      "Parameters": { "SSML": "$.External.ssml" },
-      "Transitions": { "NextAction": "bye", "Errors": [{ "NextAction": "bye", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "SSML": "$.External.ssml"
+      },
+      "Transitions": {
+        "NextAction": "bye",
+        "Errors": [
+          {
+            "NextAction": "bye",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
     {
       "Identifier": "oops",
       "Type": "MessageParticipant",
-      "Parameters": { "Text": "Sorry, something went wrong on our end. We'll call back later. Goodbye." },
-      "Transitions": { "NextAction": "bye", "Errors": [{ "NextAction": "bye", "ErrorType": "NoMatchingError" }] }
+      "Parameters": {
+        "Text": "Sorry, something went wrong on our end. We'll call back later. Goodbye."
+      },
+      "Transitions": {
+        "NextAction": "bye",
+        "Errors": [
+          {
+            "NextAction": "bye",
+            "ErrorType": "NoMatchingError"
+          }
+        ]
+      }
     },
-    { "Identifier": "bye", "Type": "DisconnectParticipant", "Parameters": {}, "Transitions": {} }
+    {
+      "Identifier": "bye",
+      "Type": "DisconnectParticipant",
+      "Parameters": {},
+      "Transitions": {}
+    }
   ]
 }

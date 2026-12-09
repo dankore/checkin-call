@@ -174,7 +174,8 @@ aws connect associate-phone-number-contact-flow --phone-number-id "$NUMBER_ID" \
 echo "FROM_NUMBER=$FROM_NUMBER"
 
 step "Worker settings"
-aws lambda update-function-configuration --function-name "$FN" --environment "$(env_json)" >/dev/null
+aws connect update-instance-attribute --instance-id "$INSTANCE_ID" --attribute-type CONTACTFLOW_LOGS --value true
+aws lambda update-function-configuration --function-name "$FN" --memory-size 1024 --environment "$(env_json)" >/dev/null
 aws lambda wait function-updated-v2 --function-name "$FN"
 
 step "One-minute schedule"
