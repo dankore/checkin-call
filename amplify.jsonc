@@ -16,6 +16,7 @@
       "plugins": {
         "emailOtp": { "enabled": true, "otpLength": 6, "expiresIn": 600 }
       },
+      "user": { "changeEmail": { "enabled": true } },
       "socialProviders": {
         "google": {
           "clientId": "514596797987-8389kep5876m4uu47922e8f6klknd38g.apps.googleusercontent.com",

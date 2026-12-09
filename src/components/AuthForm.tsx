@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { backend, friendlyError, useSession } from "@/lib/backend";
+import { backend, friendlyError, rememberUser, type SessionUser, useSession } from "@/lib/backend";
 import { Drift } from "./landing/Reveal";
 import { Logo } from "./Logo";
 
@@ -65,7 +65,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       return;
     }
     const { data } = await backend().auth.getSession();
-    router.replace(data.session?.user?.name ? "/app" : "/app/welcome");
+    const signedIn = (data.session?.user as SessionUser | undefined) ?? null;
+    rememberUser(signedIn);
+    router.replace(signedIn?.name ? "/app" : "/app/welcome");
   }
 
   async function google() {

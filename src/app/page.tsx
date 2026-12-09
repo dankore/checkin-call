@@ -3,6 +3,7 @@ import { AuthReturn } from "@/components/AuthReturn";
 import { CallScene } from "@/components/landing/CallScene";
 import { Montage } from "@/components/landing/Montage";
 import { DrawLine, Drift, Reveal } from "@/components/landing/Reveal";
+import { DeletedNotice } from "@/components/NavAccount";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 
 const MOMENTS = [
@@ -46,6 +47,7 @@ export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
       <AuthReturn />
+      <DeletedNotice />
       <SiteNav />
 
       <main className="flex-1 overflow-x-clip">

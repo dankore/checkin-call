@@ -24,7 +24,7 @@ export default function WelcomePage() {
     setBusy(false);
     if (result.error) return setError(friendlyError(result.error));
     rename(value);
-    router.replace(returning ? "/app/menu" : "/app");
+    router.replace(returning ? "/app/settings" : "/app");
   }
 
   return (
@@ -62,7 +62,7 @@ export default function WelcomePage() {
           {busy ? "Saving…" : "Continue"}
         </button>
         <p className="text-center text-sm">
-          <Link href={returning ? "/app/menu" : "/app"} className="btn-quiet">
+          <Link href={returning ? "/app/settings" : "/app"} className="btn-quiet">
             {returning ? "Cancel" : "Skip for now"}
           </Link>
         </p>

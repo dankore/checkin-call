@@ -1,14 +1,19 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { backend, type SessionUser, useSession } from "@/lib/backend";
+import { backend, rememberUser, type SessionUser, useSession } from "@/lib/backend";
+import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
-import { ModeSwitch } from "./ModeSwitch";
 import { TabBar, type Tab } from "./TabBar";
 
-type Shell = { user: SessionUser; admin: boolean; signOut: () => Promise<void>; rename: (name: string) => void };
+type Shell = {
+  user: SessionUser;
+  admin: boolean;
+  signOut: () => Promise<void>;
+  rename: (name: string) => void;
+  update: (patch: Partial<SessionUser>) => void;
+};
 
 const ShellContext = createContext<Shell | null>(null);
 
@@ -29,7 +34,7 @@ export function useShell(): Shell {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, loading, rename } = useSession();
+  const { user, loading, rename, update } = useSession();
   const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
@@ -45,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     await backend().auth.signOut();
+    rememberUser(null);
     router.replace("/");
   }, [router]);
 
@@ -57,8 +63,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     { href: "/app/new", label: "Add", icon: "add", current: pathname === "/app/new" },
     ...(admin ? [{ href: "/admin", label: "Admin", icon: "shield", current: pathname.startsWith("/admin") } as Tab] : []),
-    { href: "/app/menu", label: "Menu", icon: "menu", current: pathname === "/app/menu" },
+    { href: "/app/settings", label: "Settings", icon: "menu", current: pathname.startsWith("/app/settings") },
   ];
+
+  const account = user ? (
+    <AccountMenu user={user} admin={admin} onSignOut={signOut} />
+  ) : (
+    <span className="h-10 w-10 animate-pulse rounded-full bg-sunken" aria-hidden />
+  );
 
   return (
     <div className="flex flex-1 flex-col" style={{ "--shell-max": "1088px" } as React.CSSProperties}>
@@ -69,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="shell flex h-14 items-center justify-between">
           <Logo href="/app" compact />
-          <ModeSwitch compact />
+          {user ? <AccountMenu user={user} admin={admin} onSignOut={signOut} compact /> : account}
         </div>
       </header>
 
@@ -77,28 +89,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="shell sticky top-0 z-[300] hidden pt-4 md:block">
         <div className="glass flex w-full items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2.5">
           <Logo href="/app" />
-          {user && (
-            <div className="flex items-center gap-3 text-sm">
-              {admin && (
-                <Link href="/admin" className="btn-quiet">
-                  Admin
-                </Link>
-              )}
-              <span className="hidden text-muted lg:inline">{user.email}</span>
-              <ModeSwitch />
-              <button onClick={signOut} className="btn-ghost min-h-10 px-4">
-                Sign out
-              </button>
-            </div>
-          )}
+          {account}
         </div>
       </header>
 
       <main className="shell flex-1 pt-6 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+2rem)] md:py-10">
         {loading || !user ? (
-          <p className="text-muted">Checking sign-in…</p>
+          <div className="space-y-4" aria-busy="true" aria-label="Loading">
+            <div className="h-10 w-56 animate-pulse rounded-xl bg-sunken" />
+            <div className="h-28 animate-pulse rounded-[var(--radius-card)] bg-sunken" />
+            <div className="h-28 animate-pulse rounded-[var(--radius-card)] bg-sunken" />
+          </div>
         ) : (
-          <ShellContext.Provider value={{ user, admin, signOut, rename }}>{children}</ShellContext.Provider>
+          <ShellContext.Provider value={{ user, admin, signOut, rename, update }}>{children}</ShellContext.Provider>
         )}
       </main>
 

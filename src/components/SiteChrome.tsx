@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo, Mark } from "./Logo";
 import { LandingTabs } from "./landing/LandingTabs";
 import { ModeSwitch } from "./ModeSwitch";
+import { NavAccount } from "./NavAccount";
 
 /** Phones: a thin frost bar under the status bar, with tabs at the bottom. Larger screens: a floating glass bar. */
 export function SiteNav() {
@@ -15,9 +16,7 @@ export function SiteNav() {
           <Logo compact />
           <div className="flex items-center gap-1">
             <ModeSwitch compact />
-            <Link href="/login" className="btn-quiet px-2 text-sm">
-              Sign in
-            </Link>
+            <NavAccount compact />
           </div>
         </div>
       </header>
@@ -46,12 +45,7 @@ function SiteNavWide() {
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <ModeSwitch className="hidden md:inline-flex" />
-          <Link href="/login" className="btn-quiet hidden px-2 sm:inline-flex">
-            Sign in
-          </Link>
-          <Link href="/signup" className="btn-primary">
-            Get started
-          </Link>
+          <NavAccount />
         </div>
       </nav>
       </div>

@@ -14,20 +14,28 @@ export function backend() {
   return client;
 }
 
-export type SessionUser = { id: string; email: string; name?: string | null };
+export type SessionUser = { id: string; email: string; name?: string | null; image?: string | null };
+
+// The last session this tab saw, so moving between pages after sign-in never shows a signed-out frame.
+let known: { user: SessionUser | null } | undefined;
+
+export function rememberUser(user: SessionUser | null) {
+  known = { user };
+}
 
 export function useSession() {
-  const [state, setState] = useState<{ loading: boolean; user: SessionUser | null }>({
-    loading: true,
-    user: null,
-  });
+  const [state, setState] = useState<{ loading: boolean; user: SessionUser | null }>(() =>
+    known ? { loading: false, user: known.user } : { loading: true, user: null },
+  );
 
   useEffect(() => {
     let alive = true;
     backend()
       .auth.getSession()
       .then(({ data }) => {
-        if (alive) setState({ loading: false, user: (data.session?.user as SessionUser) ?? null });
+        const user = (data.session?.user as SessionUser) ?? null;
+        rememberUser(user);
+        if (alive) setState({ loading: false, user });
       })
       .catch(() => alive && setState({ loading: false, user: null }));
     return () => {
@@ -35,11 +43,23 @@ export function useSession() {
     };
   }, []);
 
-  const rename = useCallback((name: string) => {
-    setState((s) => (s.user ? { ...s, user: { ...s.user, name } } : s));
+  const update = useCallback((patch: Partial<SessionUser>) => {
+    setState((s) => {
+      if (!s.user) return s;
+      const user = { ...s.user, ...patch };
+      rememberUser(user);
+      return { ...s, user };
+    });
   }, []);
 
-  return { ...state, rename };
+  const rename = useCallback((name: string) => update({ name }), [update]);
+
+  return { ...state, rename, update };
+}
+
+/** The circle shown for an account: the first letter of the name, or of the email. */
+export function initialOf(user: SessionUser): string {
+  return (user.name || user.email).trim().charAt(0).toUpperCase();
 }
 
 const FRIENDLY: Record<string, string> = {
@@ -49,6 +69,9 @@ const FRIENDLY: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Use at least 8 characters for your password.",
   INVALID_EMAIL: "That email address doesn't look right.",
   INVALID_OTP: "That code isn't right. Check the email and try again.",
+  USER_ALREADY_EXISTS_WITH_THIS_EMAIL: "Another account already uses that email.",
+  SESSION_EXPIRED: "For your safety, sign in again before changing this.",
+  SOCIAL_ACCOUNT_ALREADY_LINKED: "That Google account is already linked to another CheckIn Call account.",
   OTP_EXPIRED: "That code has expired. Send a new one.",
   TOO_MANY_ATTEMPTS: "Too many wrong codes. Send a new one.",
   over_request_rate_limit: "Too many tries. Wait a minute and try again.",

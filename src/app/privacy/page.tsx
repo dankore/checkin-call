@@ -57,11 +57,9 @@ export default function Privacy() {
       <Section title="How long we keep it">
         <p>
           Answers and summaries stay until you delete the person or your account. Deleting a person removes their
-          calls with them. To delete your account and everything in it, email{" "}
-          <a href="mailto:checkin@dankore.com" className="font-semibold text-ink underline">
-            checkin@dankore.com
-          </a>{" "}
-          and we will do it within 7 days.
+          calls with them. To delete your account and everything in it, open Settings, then Delete account. Your
+          people, calls and notes are deleted at once, and your sign-in within a minute. You can download a copy of
+          your data from Settings first.
         </p>
       </Section>
 

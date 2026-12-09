@@ -28,7 +28,7 @@ export const viewport: Viewport = {
   ],
 };
 
-const MODE_SCRIPT = `try{var m=localStorage.getItem("mode");if(m!=="day"&&m!=="night")m=matchMedia("(prefers-color-scheme: dark)").matches?"night":"day";document.documentElement.dataset.mode=m}catch(e){}`;
+const MODE_SCRIPT = `try{var m=localStorage.getItem("mode");if(m!=="day"&&m!=="night")m=matchMedia("(prefers-color-scheme: dark)").matches?"night":"day";document.documentElement.dataset.mode=m}catch(e){}if(/[?&]amplifygen3_(code|resume)=/.test(location.search))document.documentElement.dataset.authReturn="";`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

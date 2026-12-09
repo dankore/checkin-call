@@ -102,6 +102,25 @@ body {
   }
 }
 
+/* Covers the landing page while a Google sign-in is being finished (see AuthReturn). */
+.auth-return-screen {
+  display: none;
+}
+html[data-auth-return] .auth-return-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--sig-paper);
+  color: var(--sig-ink);
+}
+html[data-auth-return] body {
+  overflow: hidden;
+}
+
 /* Room for the phone's notch and home bar when installed as an app. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
