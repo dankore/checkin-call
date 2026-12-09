@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Onest } from "next/font/google";
+import { MarkDefs } from "@/components/Logo";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col font-sans">
+        <MarkDefs />
         {children}
         <PwaRegister />
       </body>

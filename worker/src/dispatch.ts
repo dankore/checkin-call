@@ -2,7 +2,7 @@ import { ConnectClient, DescribeContactCommand, StartOutboundVoiceContactCommand
 import { countryForPhone } from "../../src/lib/countries.ts";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import type { Call, Person } from "../../src/lib/types.ts";
-import { removeDeletedAccounts } from "./accounts.ts";
+import { removeDeletedAccounts, syncAccounts } from "./accounts.ts";
 import { db, getPerson, moveCall } from "./db.ts";
 import { env } from "./env.ts";
 import { finish, startProcessing } from "./voice.ts";
@@ -11,12 +11,13 @@ const connect = new ConnectClient({});
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
-/** Runs every minute: plan scheduled calls, clean up stuck ones, dial what's due, finish account deletions. */
+/** Runs every minute: plan scheduled calls, clean up stuck ones, dial what's due, then account housekeeping. */
 export async function tick() {
   await planScheduled();
   await sweepStuck();
   await dialDue();
   await removeDeletedAccounts();
+  await syncAccounts();
 }
 
 async function planScheduled() {

@@ -3,15 +3,15 @@ import Link from "next/link";
 /** One settings screen: a back link to the list, a title, and grouped sections. */
 export function SettingsPage({ title, intro, children }: { title: string; intro?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="space-y-6">
       <div>
-        <Link href="/app/settings" className="btn-quiet text-sm">
+        <Link href="/app/settings" className="btn-quiet text-sm lg:hidden">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="m15 6-6 6 6 6" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           Settings
         </Link>
-        <h1 className="mt-3 font-display text-4xl font-medium tracking-[-0.012em]">{title}</h1>
+        <h1 className="mt-3 font-display text-4xl font-medium tracking-[-0.012em] lg:mt-0">{title}</h1>
         {intro && <p className="mt-2 text-ink-2">{intro}</p>}
       </div>
       {children}

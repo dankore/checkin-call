@@ -2,71 +2,50 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useShell } from "@/components/AppShell";
-import { backend, friendlyError } from "@/lib/backend";
+import { NameForm } from "@/components/NameForm";
+
+const NEXT = [
+  ["Add someone", "Their name, number, and the days and time to call."],
+  ["We ask them first", "The first call says who set it up and asks if they agree."],
+  ["You get the notes", "After each call, a short summary lands in your email."],
+];
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { user, rename } = useShell();
-  const [name, setName] = useState(user.name ?? "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const returning = Boolean(user.name);
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    const value = name.trim();
-    if (!value) return;
-    setBusy(true);
-    setError("");
-    const result = await backend().auth.updateUser({ name: value });
-    setBusy(false);
-    if (result.error) return setError(friendlyError(result.error));
-    rename(value);
-    router.replace(returning ? "/app/settings" : "/app");
-  }
 
   return (
-    <div className="mx-auto max-w-md pt-4 md:pt-10">
-      <form onSubmit={save} className="card space-y-5 p-8">
+    <div className="grid items-start gap-6 pt-4 md:pt-10 lg:grid-cols-2 lg:gap-10">
+      <section className="card space-y-5 p-8">
         <div>
-          <p className="text-sm font-semibold text-gold-text">{returning ? "Your name" : "You’re in"}</p>
+          <p className="text-sm font-semibold text-gold-text">You’re in</p>
           <h1 className="mt-1 font-display text-3xl font-medium">What should we call you?</h1>
           <p className="mt-2 text-sm text-muted">
             We use it in your emails and to fill in who the calls are from. You can change it any time.
           </p>
         </div>
-        <div>
-          <label className="label" htmlFor="name">
-            Your name
-          </label>
-          <input
-            id="name"
-            className="field"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            autoFocus
-            maxLength={60}
-            autoComplete="name"
-            placeholder="Fatima"
-          />
-        </div>
-        {error && (
-          <p role="alert" className="rounded-xl bg-urgent-soft px-3 py-2 text-sm text-urgent">
-            {error}
+        <NameForm submitLabel="Continue" onSaved={() => router.replace("/app")}>
+          <p className="text-center text-sm">
+            <Link href="/app" className="btn-quiet">
+              Skip for now
+            </Link>
           </p>
-        )}
-        <button className="btn-primary w-full py-3" disabled={busy || !name.trim()}>
-          {busy ? "Saving…" : "Continue"}
-        </button>
-        <p className="text-center text-sm">
-          <Link href={returning ? "/app/settings" : "/app"} className="btn-quiet">
-            {returning ? "Cancel" : "Skip for now"}
-          </Link>
-        </p>
-      </form>
+        </NameForm>
+      </section>
+
+      <section className="space-y-4 p-2 lg:pt-8">
+        <h2 className="font-display text-2xl font-medium">What happens next</h2>
+        <ol className="space-y-4">
+          {NEXT.map(([title, body], i) => (
+            <li key={title} className="flex gap-4">
+              <span className="seg-on grid h-9 w-9 shrink-0 place-items-center rounded-full font-display text-lg">{i + 1}</span>
+              <div>
+                <p className="font-semibold">{title}</p>
+                <p className="text-ink-2">{body}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }

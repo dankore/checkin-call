@@ -50,7 +50,8 @@ export default function Privacy() {
       <Section title="Who can see it">
         <p>
           Only you. Each person and their calls belong to the account that added them, and the database enforces that
-          on every request. We look at data only to fix a problem you report or when the law requires it.
+          on every request. We look at data only to fix a problem you report or when the law requires it, and every
+          time our staff open an account, it is logged.
         </p>
       </Section>
 

@@ -12,7 +12,7 @@ export function NavAccount({ compact = false }: { compact?: boolean }) {
 
   if (user) {
     return (
-      <Link href="/app" className="flex items-center gap-2.5" aria-label="Open your check-ins">
+      <Link href="/app/start" className="flex items-center gap-2.5" aria-label="Open the app">
         {!compact && <span className="btn-primary">Open app</span>}
         <Avatar user={user} size="sm" />
       </Link>

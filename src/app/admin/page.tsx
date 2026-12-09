@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { backend, friendlyError } from "@/lib/backend";
 import { COUNTRIES } from "@/lib/countries";
@@ -8,6 +9,8 @@ import type { Call } from "@/lib/types";
 
 type Overview = {
   accounts: number;
+  accounts_in_use: number;
+  signups_7d: number;
   people: number;
   active_people: number;
   declined: number;
@@ -17,6 +20,8 @@ type Overview = {
   urgent_30d: number;
   recent: (Pick<Call, "id" | "status" | "reason" | "attempt" | "created_at" | "answered_at" | "ended_at" | "mood" | "concern" | "error"> & {
     country: string;
+    owner_id: string;
+    owner_email: string | null;
   })[];
 };
 
@@ -73,7 +78,7 @@ export default function AdminPage() {
   const o = overview;
   const tiles: [string, string, string?][] = o
     ? [
-        ["Accounts in use", String(o.accounts), "Accounts that added someone to call"],
+        ["Accounts", String(o.accounts), `${o.signups_7d} new this week, ${o.accounts_in_use} added someone`],
         ["People", String(o.people), `${o.active_people} active, ${o.declined} said no`],
         ["Calls today", String(sum(o.calls_24h)), `${o.calls_24h.completed ?? 0} completed`],
         ["Calls, 30 days", String(sum(o.calls_30d)), `${o.calls_30d.no_answer ?? 0} missed, ${o.calls_30d.failed ?? 0} failed`],
@@ -89,9 +94,14 @@ export default function AdminPage() {
           <p className="text-sm font-semibold text-muted">Admin</p>
           <h1 className="font-display text-4xl font-medium tracking-[-0.012em]">How CheckIn Call is doing</h1>
         </div>
-        <button className="btn-ghost" onClick={load}>
-          Refresh
-        </button>
+        <div className="flex gap-3">
+          <Link href="/admin/accounts" className="btn-primary">
+            See accounts
+          </Link>
+          <button className="btn-ghost" onClick={load}>
+            Refresh
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -157,12 +167,12 @@ export default function AdminPage() {
 
       <section>
         <h2 className="font-display text-3xl font-medium">Latest calls</h2>
-        <p className="mt-1 text-ink-2">Across every account. No names, numbers or answers are shown here.</p>
+        <p className="mt-1 text-ink-2">Across every account. Open an account to see its people and answers.</p>
         <div className="card mt-5 overflow-x-auto">
-          <table className="w-full min-w-[44rem] text-left text-sm">
+          <table className="w-full min-w-[52rem] text-left text-sm">
             <thead className="text-muted">
               <tr>
-                {["When", "Country", "Kind", "Status", "Length", "Mood", "Note"].map((h) => (
+                {["When", "Account", "Country", "Kind", "Status", "Length", "Mood", "Note"].map((h) => (
                   <th key={h} className="px-5 py-3 font-semibold">
                     {h}
                   </th>
@@ -172,7 +182,7 @@ export default function AdminPage() {
             <tbody className="divide-y divide-line">
               {o?.recent.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-5 py-6 text-muted">
+                  <td colSpan={8} className="px-5 py-6 text-muted">
                     No calls yet.
                   </td>
                 </tr>
@@ -185,6 +195,11 @@ export default function AdminPage() {
                 return (
                   <tr key={c.id}>
                     <td className="px-5 py-3 whitespace-nowrap tabular-nums">{stamp(c.created_at)}</td>
+                    <td className="max-w-[14rem] truncate px-5 py-3">
+                      <Link href={`/admin/accounts/${c.owner_id}`} className="font-semibold hover:underline">
+                        {c.owner_email ?? "Open account"}
+                      </Link>
+                    </td>
                     <td className="px-5 py-3">{c.country}</td>
                     <td className="px-5 py-3">
                       {c.reason === "manual" ? "Call now" : c.reason === "retry" ? `Retry ${c.attempt}` : "Scheduled"}

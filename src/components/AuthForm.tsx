@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { backend, friendlyError, rememberUser, type SessionUser, useSession } from "@/lib/backend";
+import { backend, friendlyError, homeFor, rememberUser, type SessionUser, useSession } from "@/lib/backend";
 import { Drift } from "./landing/Reveal";
 import { Logo } from "./Logo";
 
@@ -22,7 +22,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const signup = mode === "signup";
 
   useEffect(() => {
-    if (!loading && user) router.replace("/app");
+    if (!loading && user) homeFor(user).then((home) => router.replace(home));
   }, [loading, user, router]);
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const { data } = await backend().auth.getSession();
     const signedIn = (data.session?.user as SessionUser | undefined) ?? null;
     rememberUser(signedIn);
-    router.replace(signedIn?.name ? "/app" : "/app/welcome");
+    router.replace(signedIn ? await homeFor(signedIn) : "/app/welcome");
   }
 
   async function google() {
@@ -75,7 +75,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setError("");
     const result = await backend().auth.signIn.social({
       provider: "google",
-      callbackURL: `${window.location.origin}/app`,
+      callbackURL: `${window.location.origin}/app/start`,
     });
     if (result.error || !result.data?.url) {
       setBusy("");

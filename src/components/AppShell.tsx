@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { backend, rememberUser, type SessionUser, useSession } from "@/lib/backend";
+import Link from "next/link";
+import { backend, isAdmin, rememberUser, type SessionUser, useSession } from "@/lib/backend";
 import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
 import { TabBar, type Tab } from "./TabBar";
@@ -43,9 +44,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!user) return;
-    backend()
-      .rpc("is_admin")
-      .then(({ data }) => setAdmin(data === true));
+    let alive = true;
+    isAdmin(user.id).then((yes) => alive && setAdmin(yes));
+    return () => {
+      alive = false;
+    };
   }, [user]);
 
   const signOut = useCallback(async () => {
@@ -55,16 +58,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const tabs: Tab[] = [
+    ...(admin
+      ? [
+          { href: "/admin", label: "Overview", icon: "shield", current: pathname === "/admin" } as Tab,
+          { href: "/admin/accounts", label: "Accounts", icon: "people", current: pathname.startsWith("/admin/accounts") } as Tab,
+        ]
+      : []),
     {
       href: "/app",
-      label: "Check-ins",
-      icon: "people",
+      label: admin ? "Yours" : "Check-ins",
+      icon: admin ? "heart" : "people",
       current: pathname === "/app" || pathname.startsWith("/app/p/"),
     },
-    { href: "/app/new", label: "Add", icon: "add", current: pathname === "/app/new" },
-    ...(admin ? [{ href: "/admin", label: "Admin", icon: "shield", current: pathname.startsWith("/admin") } as Tab] : []),
+    ...(admin ? [] : [{ href: "/app/new", label: "Add", icon: "add", current: pathname === "/app/new" } as Tab]),
     { href: "/app/settings", label: "Settings", icon: "menu", current: pathname.startsWith("/app/settings") },
   ];
+  const home = admin ? "/admin" : "/app";
 
   const account = user ? (
     <AccountMenu user={user} admin={admin} onSignOut={signOut} />
@@ -80,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         style={{ paddingTop: "var(--safe-top)", boxShadow: "inset 0 -1px 0 var(--sig-rule)" }}
       >
         <div className="shell flex h-14 items-center justify-between">
-          <Logo href="/app" compact />
+          <Logo href={home} compact />
           {user ? <AccountMenu user={user} admin={admin} onSignOut={signOut} compact /> : account}
         </div>
       </header>
@@ -88,7 +97,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Tablet and desktop: the floating glass bar. */}
       <header className="shell sticky top-0 z-[300] hidden pt-4 md:block">
         <div className="glass flex w-full items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2.5">
-          <Logo href="/app" />
+          <div className="flex min-w-0 items-center gap-6">
+            <Logo href={home} />
+            {admin && <AdminLinks pathname={pathname} />}
+          </div>
           {account}
         </div>
       </header>
@@ -107,5 +119,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {user && <TabBar id="app" label="App" tabs={tabs} />}
     </div>
+  );
+}
+
+function AdminLinks({ pathname }: { pathname: string }) {
+  const links = [
+    { href: "/admin", label: "Overview", current: pathname === "/admin" },
+    { href: "/admin/accounts", label: "Accounts", current: pathname.startsWith("/admin/accounts") },
+    { href: "/app", label: "Your check-ins", current: pathname === "/app" || pathname.startsWith("/app/p/") },
+  ];
+  return (
+    <nav aria-label="Admin" className="flex items-center gap-1 text-sm font-semibold">
+      {links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          aria-current={l.current ? "page" : undefined}
+          className={`rounded-full px-3 py-1.5 transition-colors ${l.current ? "bg-ink/[0.08] text-ink" : "text-ink-2 hover:text-ink"}`}
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
   );
 }

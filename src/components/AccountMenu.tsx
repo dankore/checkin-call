@@ -88,6 +88,17 @@ export function AccountMenu({
             </div>
           </div>
           <Divider />
+          {admin && (
+            <>
+              <Item href="/admin" icon="shield">
+                Admin overview
+              </Item>
+              <Item href="/admin/accounts" icon="people">
+                Accounts
+              </Item>
+              <Divider />
+            </>
+          )}
           <Item href="/app" icon="people">
             Your check-ins
           </Item>
@@ -97,11 +108,6 @@ export function AccountMenu({
           <Item href="/app/settings" icon="gear">
             Settings
           </Item>
-          {admin && (
-            <Item href="/admin" icon="shield">
-              Admin
-            </Item>
-          )}
           <Divider />
           <div className="flex items-center justify-between gap-3 px-3 py-1.5">
             <span className="text-sm font-semibold">Appearance</span>

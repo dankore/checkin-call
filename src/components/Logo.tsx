@@ -1,30 +1,36 @@
 import Link from "next/link";
-import { useId } from "react";
 
-/** The CheckIn Call mark: a handset and a check on a platinum tile, standing on Kado laterite. */
-export function Mark({ className = "h-9 w-9" }: { className?: string }) {
-  const id = useId().replace(/:/g, "");
+/** The mark's gradients, defined once per page so every mark (even ones in hidden bars) can use them. */
+export function MarkDefs() {
   return (
-    <svg viewBox="0 0 120 120" className={className} aria-hidden>
+    <svg width="0" height="0" className="absolute" aria-hidden focusable="false">
       <defs>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="ckm-s" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#f5f8fb" />
           <stop offset="0.3" stopColor="#c4ccd6" />
           <stop offset="0.52" stopColor="#e9eef4" />
           <stop offset="0.78" stopColor="#a9b4c0" />
           <stop offset="1" stopColor="#dae0e8" />
         </linearGradient>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="ckm-g" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#a9502e" />
           <stop offset="1" stopColor="#652c19" />
         </linearGradient>
-        <clipPath id={`${id}c`}>
+        <clipPath id="ckm-c">
           <rect width="120" height="120" rx="34" />
         </clipPath>
       </defs>
-      <g clipPath={`url(#${id}c)`}>
-        <rect width="120" height="120" fill={`url(#${id}s)`} />
-        <rect y="90" width="120" height="30" fill={`url(#${id}g)`} />
+    </svg>
+  );
+}
+
+/** The CheckIn Call mark: a handset and a check on a platinum tile, standing on Kado laterite. */
+export function Mark({ className = "h-9 w-9" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 120 120" className={className} aria-hidden>
+      <g clipPath="url(#ckm-c)">
+        <rect width="120" height="120" fill="url(#ckm-s)" />
+        <rect y="90" width="120" height="30" fill="url(#ckm-g)" />
         <rect y="89" width="120" height="2" fill="#9a7048" />
       </g>
       <g transform="translate(26 14) scale(2.7)" fill="none" strokeLinecap="round" strokeLinejoin="round">

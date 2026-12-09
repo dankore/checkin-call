@@ -24,5 +24,37 @@ export async function removeDeletedAccounts() {
       continue;
     }
     await db().from("account_deletions").delete().eq("user_id", user_id);
+    await db().from("accounts").delete().eq("user_id", user_id);
   }
+}
+
+const PAGE = 100;
+
+/** Copies every account's email and name into public.accounts, where admins can list them. */
+export async function syncAccounts() {
+  const started = new Date().toISOString();
+  const rows: Record<string, unknown>[] = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await authAdmin().listUsers({ limit: PAGE, offset, sortBy: "email" });
+    if (error) throw new Error(`listUsers: ${error.message}`);
+    for (const u of data.users) {
+      rows.push({
+        user_id: u.id,
+        email: u.email ?? "",
+        name: u.name || null,
+        image: u.image ?? null,
+        email_verified: Boolean(u.emailVerified),
+        banned: Boolean(u.banned),
+        created_at: u.createdAt ?? null,
+        synced_at: started,
+      });
+    }
+    if (data.users.length < PAGE || offset + PAGE >= data.total) break;
+  }
+  if (rows.length) {
+    const { error } = await db().from("accounts").upsert(rows, { onConflict: "user_id" });
+    if (error) throw new Error(`accounts: ${error.message}`);
+  }
+  const { error } = await db().from("accounts").delete().lt("synced_at", started);
+  if (error) throw new Error(`accounts cleanup: ${error.message}`);
 }

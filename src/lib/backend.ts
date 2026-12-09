@@ -57,6 +57,37 @@ export function useSession() {
   return { ...state, rename, update };
 }
 
+const adminChecks = new Map<string, Promise<boolean>>();
+
+/** Whether an account is an admin, asked once per tab. */
+export function isAdmin(userId: string): Promise<boolean> {
+  let check = adminChecks.get(userId);
+  if (!check) {
+    check = new Promise<boolean>((resolve) => {
+      backend()
+        .rpc("is_admin")
+        .then(
+          ({ data, error }) => {
+            if (error) adminChecks.delete(userId);
+            resolve(data === true);
+          },
+          () => {
+            adminChecks.delete(userId);
+            resolve(false);
+          },
+        );
+    });
+    adminChecks.set(userId, check);
+  }
+  return check;
+}
+
+/** Where a signed-in account starts: admins in the admin workspace, everyone else in their check-ins. */
+export async function homeFor(user: SessionUser): Promise<string> {
+  if (await isAdmin(user.id)) return "/admin";
+  return user.name ? "/app" : "/app/welcome";
+}
+
 /** The circle shown for an account: the first letter of the name, or of the email. */
 export function initialOf(user: SessionUser): string {
   return (user.name || user.email).trim().charAt(0).toUpperCase();

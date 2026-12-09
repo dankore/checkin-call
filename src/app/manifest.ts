@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "CheckIn Call",
     short_name: "CheckIn",
     description: "Scheduled phone check-ins for the people you love. You hear how they are a minute after they hang up.",
-    start_url: "/app",
+    start_url: "/app/start",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
