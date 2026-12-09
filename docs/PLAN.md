@@ -1,67 +1,121 @@
-# CheckIn Call: product and build plan
+# CheckIn Call: product plan
 
 Entry for the AWS Builder Center hackathon **Amplify Your Ideas** (Dec 7, 2026 to Jan 15, 2027, 11:59 PM PST).
-Working name: CheckIn Call. Category tag: `#commercial-potential` (alternative: `#social-good`).
+Category tag: `#commercial-potential` (alternative: `#social-good`).
 
-## The idea in one story
+## The problem
 
-1. A parent sends their son to college two states away.
-2. In the web app, she sets up a check-in: who to call, when (Mon/Wed/Fri at 7 PM), and what to ask.
-3. At 7 PM the son's phone rings. A friendly voice asks: "How are classes? Are you eating OK? Anything worrying you?"
-4. He just talks. No app to install, works on any phone.
-5. After the call she gets a short summary: "Good mood, midterm Friday, ran out of grocery money."
-6. Over weeks the app learns what normal sounds like for him. A missed call, a worrying answer, or a big change from normal sends an alert right away.
+People worry about someone who is far away or alone: a son at college, a mother living alone, a friend home
+after surgery, a guard on night shift. Texting "you OK?" is easy to ignore, and many of the people we worry
+about most (older parents) do not use apps at all. Families find out something is wrong days late.
 
-Same platform, other templates: elderly parent (daily), home after surgery (daily for 2 weeks),
-lone worker on night shift (every few hours), student abroad (weekly), recovery partner.
+## The product in one story
 
-## Why it is hard for general AI assistants to swallow
+1. Fatima's son Ahmed just started college two states away.
+2. On the website she adds Ahmed, picks the "College student" check-in, and sets Mon/Wed/Fri at 7 PM.
+3. At 7 PM Ahmed's phone rings from a local number. A friendly voice: "Hi Ahmed, it's your check-in call from
+   Fatima. Press 1 when you're ready."
+4. It asks three short questions. He just talks. No app, any phone, even a flip phone.
+5. One minute after he hangs up, Fatima gets an email: "Ahmed: good mood, midterm Friday, low on grocery money."
+6. Over weeks the app learns what normal sounds like for Ahmed. A missed call (after retries), a worrying answer,
+   or a sharp change from his usual mood sends an alert right away.
 
-- Runs over the real phone network to people who never open an app.
-- Two sides: the person called and the people who care about them.
-- Value builds over months (a baseline of what normal is for each person).
-- Carries real weight: safety, health, missed-call escalation.
+## Who it is for (templates)
+
+| Template | Typical schedule | Example questions |
+|---|---|---|
+| College student | Mon/Wed/Fri evening | How are classes? Eating and sleeping OK? Anything worrying you? |
+| Elderly parent | Daily morning | How did you sleep? Did you take your medicine? Anything you need? |
+| Home after surgery | Daily for 2 weeks | Pain from 1 to 10? Took your medication? Any fever or swelling? |
+| Lone worker | Every shift | Are you safe right now? Anything unusual on your shift? |
+| Custom | Any days and time | Up to 5 questions you write |
+
+## Why big AI assistants cannot easily swallow it
+
+- It runs over the real phone network to people who never open an app.
+- It has two sides: the person called, and the people who care about them.
+- Its value builds over months: a baseline of what normal is for each person.
+- It carries real weight: consent, safety words, missed-call escalation.
 
 ## Architecture
 
-| Part | Service |
-|---|---|
-| Web app (family dashboard, setup) | Next.js 16 on Amplify Gen 3 hosting |
-| Sign-in, database (people, schedules, calls, alerts) | Amplify Gen 3 backend (managed Postgres, auth, RLS) |
-| Scheduling the calls | Amazon EventBridge Scheduler |
-| Placing the call, voice, recording | Amazon Connect outbound + Polly voices (Lex or Nova Sonic for live conversation) |
-| Transcript | Amazon Transcribe (or Connect Contact Lens) |
-| Summary, mood, change from baseline, red flags | Amazon Bedrock (small model) |
-| Alerts | Amazon SES email first; SMS after toll-free/10DLC registration |
+```
+Browser ──► Next.js 16 on AWS Amplify Gen 3 (hosting + sign-in + Postgres with row level security)
+                                   ▲
+                                   │ service_role (SigV4, amplifygen3:Connect)
+                                   │
+EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
+                                   │  dispatch due check-ins and "Call now" requests
+                                   ├─► Chime SDK PSTN Audio: CreateSipMediaApplicationCall from a 319 number
+                                   │      SIP media application ──► same Lambda drives the call:
+                                   │      Polly neural voice (Speak), press 1 (SpeakAndGetDigits),
+                                   │      RecordAudio per answer ──► S3
+                                   ├─► Amazon Transcribe: each answer to text
+                                   ├─► Amazon Bedrock (Nova 2 Lite): summary, mood 1-5, concern level,
+                                   │      change from this person's baseline (last 10 calls)
+                                   └─► Amazon SES: summary email after each call, urgent alerts
+```
 
-## Must-haves before submit
+Why this shape:
 
-- Consent: first call asks the person to agree to scheduled check-ins and recording; saved with timestamp.
-- Safety net: any self-harm or emergency language gives 988 / 911 guidance on the call and alerts contacts at once.
-- Usage caps per account (calls per day, minutes per call) and an AWS Budgets alert at $20.
-- Judges can try it: enter their own number, get a demo call within a minute.
+- **The web app holds every rule a user can touch** (row level security on every table), so a person's data is
+  only ever visible to the account that added them.
+- **The worker is the only thing with AWS powers** (phone, S3, Transcribe, Bedrock, SES). The web app needs no AWS
+  credentials at all. "Call now" is just a row the worker picks up within a minute.
+- **Chime SDK PSTN Audio** instead of Amazon Connect: every step of the call is code in one Lambda, there is no
+  contact center to configure, and calls cost under a cent a minute.
 
-## Five-week plan
+## Data model
+
+| Table | What it holds | Who can touch it |
+|---|---|---|
+| `people` | Name, phone, who is calling, questions, days and time, time zone, voice, alert emails, consent, next call | Owner: all. Max 5 per account |
+| `calls` | One row per attempt: status, answers (question, transcript, audio key), summary, mood, concern, change note | Owner: read, insert "Call now" (max 5 per day). Worker: everything |
+| `alerts` | Missed check-ins, worrying answers, declined consent | Owner: read, mark read. Worker: insert |
+
+## Safety and consent
+
+- **Consent first.** The first call explains who set it up, that answers are recorded and summarized, and asks
+  the person to press 1 to agree or 2 to decline. Declining stops all calls and tells the owner. No call goes
+  ahead until consent is recorded.
+- **A human gate every call.** "Press 1 when you're ready" keeps voicemail from being treated as a conversation.
+  No key press counts as a missed call.
+- **Safety words.** Any answer mentioning self-harm, a fall, chest pain, trouble breathing or an emergency is
+  marked urgent no matter what the model says, and an urgent email goes out at once. Every call ends with
+  "If you ever need help right away, call 911, or 988 for crisis support."
+- **Missed calls** retry (default 2 more times, 10 minutes apart), then alert.
+- **Cost caps.** US and Canada numbers only, 5 people per account, 10 calls per account per day, 5 questions,
+  30 seconds per answer. AWS Budgets alarm at $20.
+- **Retention.** Recordings are deleted from S3 after 30 days; transcripts and summaries stay until the person is
+  deleted.
+
+## Build plan
 
 | Week | Dates | Work |
 |---|---|---|
-| 1 | Dec 9 to 15 | Scaffold (done Dec 9). AWS account and credentials. Data model + migrations. Sign-in. Dashboard to add a person and a schedule. Claim an Amazon Connect number and place one test call. |
-| 2 | Dec 16 to 22 | Connect contact flow: consent, questions with Polly, record answers. EventBridge schedules. Transcribe + Bedrock summary. Call history page. |
-| 3 | Dec 23 to Jan 3 | Baseline and change detection, missed-call retry and escalation, email alerts, templates, safety net, caps, error states. |
-| 4 | Jan 4 to 10 | Real users (family members). Polish UI and mobile layout. README, architecture diagram, cost table. Production deploy. |
-| 5 | Jan 11 to 15 | Demo video under 3 minutes, 500+ word article, Builder Center submission with tag. Submit by Jan 14. |
+| 1 | Dec 9 to 15 | Scaffold, schema, sign-in, dashboard, add person, worker, phone number, first real call |
+| 2 | Dec 16 to 22 | Transcribe + Bedrock summary, baseline and change detection, alerts, emails, retries |
+| 3 | Dec 23 to Jan 3 | Polish UI, mobile layout, error states, safety net, caps, landing page |
+| 4 | Jan 4 to 10 | Real users (family). Fixes. README, architecture diagram, cost table. Production deploy |
+| 5 | Jan 11 to 15 | Demo video under 3 minutes, 500+ word article, Builder Center submission. Submit by Jan 14 |
 
 ## Submission checklist
 
-- [ ] Proof the Amplify skill from the AWS Agent Toolkit was installed and used (screenshot of `aws agent-toolkit add-skill --skill-name aws-amplify`, installed Dec 9, 2026, plus agent build logs)
+- [ ] Proof the Amplify skill from the AWS Agent Toolkit was installed and used (`docs/agent-toolkit-proof.txt`, plus a screenshot)
 - [ ] Deployed on Amplify (free Basic plan), live public URL through judging (late Feb)
-- [ ] GitHub repo with README that lets someone else run it
+- [ ] Public GitHub repo with a README that lets someone else run it
 - [ ] Demo video under 3 minutes
-- [ ] Article: overview, why it matters, aha moment, tip/resource, lessons, monthly cost
+- [ ] Article (500+ words): overview, why it matters, aha moment, tip/resource, lessons, monthly cost
 - [ ] One category tag
 - [ ] Original, never published before
 
-## Cost to run (estimate, US calls)
+## Cost to run (US calls, estimates)
 
-About $1/month per phone number, 2 to 3 cents per call minute, 3 to 5 cents per call for transcript and summary.
-One person called daily for 2 minutes: about $2 to $3 a month. Whole hackathon: about $10 to $30.
+| Item | Cost |
+|---|---|
+| Phone number | About $1 a month |
+| Call minutes (Chime SDK PSTN Audio) | Under 1 cent a minute |
+| Transcribe | 2.4 cents a minute of answers |
+| Bedrock Nova 2 Lite summary | Well under 1 cent a call |
+| Lambda, S3, SES, EventBridge | Pennies |
+| **One person, a 2-minute call daily** | **About $2 a month** |
