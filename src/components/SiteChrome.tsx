@@ -84,6 +84,12 @@ export function SiteFooter() {
           <Link href="/login" className="hover:underline">
             Sign in
           </Link>
+          <Link href="/privacy" className="hover:underline">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:underline">
+            Terms
+          </Link>
           <a href="https://www.dankore.com" className="hover:underline">
             dankore.com
           </a>

@@ -16,6 +16,19 @@
       "plugins": {
         "emailOtp": { "enabled": true, "otpLength": 6, "expiresIn": 600 }
       },
+      "socialProviders": {
+        "google": {
+          "clientId": "514596797987-8389kep5876m4uu47922e8f6klknd38g.apps.googleusercontent.com",
+          "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+        }
+      },
+      "trustedOrigins": [
+        "https://checkin-call.amplify.app",
+        "https://checkin-call.backend.amplify.app",
+        "http://localhost:3300",
+        "http://localhost:3301",
+        "http://127.0.0.1:3300"
+      ],
       "platform": {
         "customEmail": {
           "smtp": {

@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/((?!_next/static|photos|icons|brand|screenshots).*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, must-revalidate" }],
+      },
+      {
         source: "/:path*",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
