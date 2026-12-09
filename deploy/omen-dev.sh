@@ -5,7 +5,7 @@ set -euo pipefail
 HOST="${CHECKIN_HOST:-omen}"
 REMOTE_DIR="sources/checkin-call"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
-REMOTE_ENV='export PATH=$HOME/.local/bin:$PATH AWS_AMPLIFY_TELEMETRY=0; cd ~/'"$REMOTE_DIR"
+REMOTE_ENV='export PATH=$HOME/.local/bin:$PATH AWS_AMPLIFY_TELEMETRY=0 AWS_PROFILE=checkin AWS_REGION=us-east-1; cd ~/'"$REMOTE_DIR"
 
 sync() {
   rsync -a --delete \
