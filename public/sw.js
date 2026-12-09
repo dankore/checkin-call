@@ -1,7 +1,7 @@
 // CheckIn Call service worker: installable app, fast repeat visits, a friendly page when offline.
 // Pages are network-first (check-ins change often); hashed build files and images are cache-first.
 // Requests to the backend (another origin) are never touched.
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const OFFLINE = "/offline";
@@ -34,7 +34,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) caches.open(PAGES).then((c) => c.put(request, response.clone()));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(PAGES).then((c) => c.put(request, copy)));
+          }
           return response;
         })
         .catch(async () => (await caches.match(request)) || (await caches.match(OFFLINE))),
@@ -54,7 +57,10 @@ self.addEventListener("fetch", (event) => {
       (hit) =>
         hit ||
         fetch(request).then((response) => {
-          if (response.ok) caches.open(STATIC).then((c) => c.put(request, response.clone()));
+          if (response.ok) {
+            const copy = response.clone();
+            event.waitUntil(caches.open(STATIC).then((c) => c.put(request, copy)));
+          }
           return response;
         }),
     ),
