@@ -43,3 +43,4 @@ next-env.d.ts
 
 .secrets/
 /amplify.local.json
+infra/state.env
