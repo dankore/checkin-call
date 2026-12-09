@@ -156,7 +156,7 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-muted">
           <span>© {new Date().getFullYear()} Dankore Software</span>
-          <span>Built on AWS Amplify, Chime SDK, Transcribe and Bedrock</span>
+          <span>Built on AWS Amplify, Amazon Connect, Lex and Bedrock</span>
         </div>
       </footer>
     </div>

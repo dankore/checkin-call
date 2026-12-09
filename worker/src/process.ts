@@ -1,51 +1,11 @@
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import {
-  GetTranscriptionJobCommand,
-  StartTranscriptionJobCommand,
-  TranscribeClient,
-} from "@aws-sdk/client-transcribe";
 import type { Answer, Call, Person } from "../../src/lib/types.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
 import { env } from "./env.ts";
 import { raiseAlert, sendSummary } from "./notify.ts";
 import { safetyFlags } from "./safety.ts";
 
-const s3 = new S3Client({});
-const transcribe = new TranscribeClient({});
 const bedrock = new BedrockRuntimeClient({});
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function transcribeOne(callId: string, index: number, key: string): Promise<string> {
-  const job = `checkin-${callId}-q${index}-${Date.now()}`;
-  const outputKey = `transcripts/${callId}/q${index}.json`;
-  await transcribe.send(
-    new StartTranscriptionJobCommand({
-      TranscriptionJobName: job,
-      LanguageCode: "en-US",
-      MediaFormat: "wav",
-      Media: { MediaFileUri: `s3://${env.bucket}/${key}` },
-      OutputBucketName: env.bucket,
-      OutputKey: outputKey,
-    }),
-  );
-  for (let i = 0; i < 90; i++) {
-    await sleep(2000);
-    const { TranscriptionJob } = await transcribe.send(new GetTranscriptionJobCommand({ TranscriptionJobName: job }));
-    const status = TranscriptionJob?.TranscriptionJobStatus;
-    if (status === "FAILED") {
-      console.warn("transcription failed", job, TranscriptionJob?.FailureReason);
-      return "";
-    }
-    if (status === "COMPLETED") break;
-  }
-  const obj = await s3.send(new GetObjectCommand({ Bucket: env.bucket, Key: outputKey }));
-  const json = JSON.parse(await obj.Body!.transformToString()) as {
-    results?: { transcripts?: { transcript: string }[] };
-  };
-  return json.results?.transcripts?.map((t) => t.transcript).join(" ").trim() ?? "";
-}
 
 type Assessment = {
   summary: string;
@@ -113,13 +73,7 @@ export async function processCall(callId: string) {
   if (!person) return;
 
   try {
-    const answers: Answer[] = await Promise.all(
-      claimed.answers.map(async (a, i) => ({
-        ...a,
-        transcript: a.audio_key ? await transcribeOne(callId, i, a.audio_key).catch(() => "") : "",
-      })),
-    );
-    await patchCall(callId, { answers });
+    const answers: Answer[] = claimed.answers;
 
     const { data: history } = await db()
       .from("calls")

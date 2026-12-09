@@ -8,11 +8,11 @@ export const env = {
   get backendUrl() {
     return need("BACKEND_URL");
   },
-  get bucket() {
-    return need("BUCKET");
+  get connectInstanceId() {
+    return need("CONNECT_INSTANCE_ID");
   },
-  get smaId() {
-    return need("SMA_ID");
+  get contactFlowId() {
+    return need("CONTACT_FLOW_ID");
   },
   get fromNumber() {
     return need("FROM_NUMBER");

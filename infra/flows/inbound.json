@@ -1,0 +1,15 @@
+{
+  "Version": "2019-10-30",
+  "StartAction": "info",
+  "Actions": [
+    {
+      "Identifier": "info",
+      "Type": "MessageParticipant",
+      "Parameters": {
+        "Text": "Hi, you've reached CheckIn Call. This number only places scheduled check-in calls that a family member set up. If you'd like to stop these calls, answer the next one and press 2. Goodbye."
+      },
+      "Transitions": { "NextAction": "bye", "Errors": [{ "NextAction": "bye", "ErrorType": "NoMatchingError" }] }
+    },
+    { "Identifier": "bye", "Type": "DisconnectParticipant", "Parameters": {}, "Transitions": {} }
+  ]
+}

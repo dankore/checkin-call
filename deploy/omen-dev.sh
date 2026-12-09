@@ -10,7 +10,7 @@ REMOTE_ENV='export PATH=$HOME/.local/bin:$PATH AWS_AMPLIFY_TELEMETRY=0 AWS_PROFI
 sync() {
   rsync -a --delete \
     --exclude .git --exclude node_modules --exclude .next --exclude .amplify \
-    --exclude .secrets --exclude amplify.local.json --exclude '.env*' \
+    --exclude .secrets --exclude amplify.local.json --exclude '.env*' --exclude infra/state.env --exclude worker/dist \
     "$HERE/" "$HOST:$REMOTE_DIR/"
 }
 

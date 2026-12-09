@@ -23,7 +23,7 @@ export type Person = {
   created_at: string;
 };
 
-export type Answer = { question: string; transcript?: string; audio_key?: string };
+export type Answer = { question: string; transcript?: string };
 
 export type CallStatus =
   | "queued"
@@ -58,6 +58,7 @@ export type Call = {
   change_note: string | null;
   error: string | null;
   created_at: string;
+  updated_at: string;
 };
 
 export type Alert = {

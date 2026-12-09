@@ -13,15 +13,14 @@ cd "$(dirname "$0")/.."
 : "${BACKEND_URL:?set BACKEND_URL to the Amplify backend URL}"
 APP_URL="${APP_URL:-}"
 ALERT_EMAIL="${ALERT_EMAIL:-}"
-AREA_CODE="${AREA_CODE:-319}"
+NUMBER_PREFIXES="${NUMBER_PREFIXES:-+1319 +1515 +1563 +1402 +1}"
 MAIL_FROM="${MAIL_FROM:-CheckIn Call <checkin@dankore.com>}"
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 NAME=checkin-call
-BUCKET="$NAME-recordings-$ACCOUNT"
 FN="$NAME-worker"
 ROLE="$NAME-worker-role"
-SMA_NAME="$NAME-sma"
+BOT="$NAME-answers"
 STATE=infra/state.env
 touch "$STATE"
 # shellcheck disable=SC1090
@@ -29,36 +28,25 @@ source "$STATE"
 
 save() { grep -v "^$1=" "$STATE" > "$STATE.tmp" || true; echo "$1=$2" >> "$STATE.tmp"; mv "$STATE.tmp" "$STATE"; }
 step() { printf '\n== %s\n' "$*"; }
+none() { [[ -z "$1" || "$1" == None || "$1" == null ]]; }
 
-step "S3 bucket $BUCKET"
-if ! aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
-  aws s3api create-bucket --bucket "$BUCKET" >/dev/null
+FN_ARN="arn:aws:lambda:$AWS_REGION:$ACCOUNT:function:$FN"
+
+step "Amazon Connect instance"
+if none "${INSTANCE_ID:-}"; then
+  INSTANCE_ID=$(aws connect list-instances \
+    --query "InstanceSummaryList[?InstanceAlias=='$NAME-$ACCOUNT'].Id | [0]" --output text)
+  if none "$INSTANCE_ID"; then
+    INSTANCE_ID=$(aws connect create-instance --identity-management-type CONNECT_MANAGED \
+      --instance-alias "$NAME-$ACCOUNT" --inbound-calls-enabled --outbound-calls-enabled --query Id --output text)
+    until [[ $(aws connect describe-instance --instance-id "$INSTANCE_ID" --query Instance.InstanceStatus --output text) == ACTIVE ]]; do sleep 10; done
+  fi
+  save INSTANCE_ID "$INSTANCE_ID"
 fi
-aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
-  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration '{
-  "Rules": [
-    {"ID": "expire-audio", "Status": "Enabled", "Filter": {"Prefix": "calls/"}, "Expiration": {"Days": 30}},
-    {"ID": "expire-transcripts", "Status": "Enabled", "Filter": {"Prefix": "transcripts/"}, "Expiration": {"Days": 30}}
-  ]}'
-aws s3api put-bucket-policy --bucket "$BUCKET" --policy "$(jq -n --arg b "$BUCKET" --arg a "$ACCOUNT" '{
-  Version: "2012-10-17",
-  Statement: [
-    {Sid: "ChimeRecordings", Effect: "Allow",
-     Principal: {Service: "voiceconnector.chime.amazonaws.com"},
-     Action: ["s3:PutObject", "s3:PutObjectAcl"],
-     Resource: "arn:aws:s3:::\($b)/calls/*",
-     Condition: {StringEquals: {"aws:SourceAccount": $a}}},
-    {Sid: "TlsOnly", Effect: "Deny", Principal: "*", Action: "s3:*",
-     Resource: ["arn:aws:s3:::\($b)", "arn:aws:s3:::\($b)/*"],
-     Condition: {Bool: {"aws:SecureTransport": "false"}}}
-  ]}')"
-
-step "Service-linked role for Chime voice"
-aws iam create-service-linked-role --aws-service-name voiceconnector.chime.amazonaws.com >/dev/null 2>&1 || true
+INSTANCE_ARN="arn:aws:connect:$AWS_REGION:$ACCOUNT:instance/$INSTANCE_ID"
+echo "INSTANCE_ID=$INSTANCE_ID"
 
 step "IAM role $ROLE"
-FN_ARN="arn:aws:lambda:$AWS_REGION:$ACCOUNT:function:$FN"
 if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
   aws iam create-role --role-name "$ROLE" --assume-role-policy-document '{
     "Version": "2012-10-17",
@@ -66,36 +54,33 @@ if ! aws iam get-role --role-name "$ROLE" >/dev/null 2>&1; then
   }' >/dev/null
   aws iam attach-role-policy --role-name "$ROLE" \
     --policy-arn arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
-  NEW_ROLE=1
+  sleep 12
 fi
 aws iam put-role-policy --role-name "$ROLE" --policy-name worker --policy-document "$(jq -n \
-  --arg b "$BUCKET" --arg fn "$FN_ARN" --arg a "$ACCOUNT" --arg r "$AWS_REGION" '{
+  --arg fn "$FN_ARN" --arg a "$ACCOUNT" --arg inst "$INSTANCE_ARN" '{
   Version: "2012-10-17",
   Statement: [
-    {Effect: "Allow", Action: ["s3:GetObject", "s3:PutObject"], Resource: "arn:aws:s3:::\($b)/*"},
-    {Effect: "Allow", Action: ["s3:ListBucket"], Resource: "arn:aws:s3:::\($b)"},
-    {Effect: "Allow", Action: ["transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob"], Resource: "*"},
     {Effect: "Allow", Action: ["bedrock:InvokeModel"],
      Resource: ["arn:aws:bedrock:*::foundation-model/*", "arn:aws:bedrock:*:\($a):inference-profile/*"]},
     {Effect: "Allow", Action: ["ses:SendEmail"], Resource: "*"},
-    {Effect: "Allow", Action: ["chime:CreateSipMediaApplicationCall"],
-     Resource: "arn:aws:chime:\($r):\($a):sma/*"},
+    {Effect: "Allow", Action: ["connect:StartOutboundVoiceContact", "connect:DescribeContact"],
+     Resource: [$inst, "\($inst)/*"]},
     {Effect: "Allow", Action: ["lambda:InvokeFunction"], Resource: $fn},
-    {Effect: "Allow", Action: ["amplifygen3:*"], Resource: "*"}
+    {Effect: "Allow", Action: ["amplifygen3:Connect"], Resource: "*"}
   ]}')"
 ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn --output text)
-[[ "${NEW_ROLE:-}" == 1 ]] && sleep 12
+
+env_json() {
+  jq -n --arg backend "$BACKEND_URL" --arg inst "$INSTANCE_ID" --arg flow "${FLOW_ID:-}" \
+    --arg from "${FROM_NUMBER:-}" --arg app "$APP_URL" --arg mail "$MAIL_FROM" \
+    '{Variables: {BACKEND_URL: $backend, CONNECT_INSTANCE_ID: $inst, CONTACT_FLOW_ID: $flow,
+      FROM_NUMBER: $from, APP_URL: $app, MAIL_FROM: $mail}}'
+}
 
 step "Lambda $FN"
 [[ -f worker/dist/index.mjs ]] || { echo "build the worker first: cd worker && npm run build"; exit 1; }
 ZIP=$(mktemp -d)/worker.zip
 (cd worker/dist && zip -q "$ZIP" index.mjs)
-env_json() {
-  jq -n --arg backend "$BACKEND_URL" --arg bucket "$BUCKET" --arg sma "${SMA_ID:-}" \
-    --arg from "${FROM_NUMBER:-}" --arg app "$APP_URL" --arg mail "$MAIL_FROM" \
-    '{Variables: {BACKEND_URL: $backend, BUCKET: $bucket, SMA_ID: $sma, FROM_NUMBER: $from,
-      APP_URL: $app, MAIL_FROM: $mail, NODE_OPTIONS: "--enable-source-maps"}}'
-}
 if aws lambda get-function --function-name "$FN" >/dev/null 2>&1; then
   aws lambda update-function-code --function-name "$FN" --zip-file "fileb://$ZIP" >/dev/null
   aws lambda wait function-updated-v2 --function-name "$FN"
@@ -105,53 +90,88 @@ else
     --environment "$(env_json)" >/dev/null
   aws lambda wait function-active-v2 --function-name "$FN"
 fi
+aws lambda add-permission --function-name "$FN" --statement-id connect-flow \
+  --action lambda:InvokeFunction --principal connect.amazonaws.com \
+  --source-account "$ACCOUNT" --source-arn "$INSTANCE_ARN" >/dev/null 2>&1 || true
+aws connect associate-lambda-function --instance-id "$INSTANCE_ID" --function-arn "$FN_ARN" 2>/dev/null || true
 
-aws lambda add-permission --function-name "$FN" --statement-id chime-sma \
-  --action lambda:InvokeFunction --principal voiceconnector.chime.amazonaws.com \
-  --source-account "$ACCOUNT" >/dev/null 2>&1 || true
-
-step "SIP media application"
-if [[ -z "${SMA_ID:-}" ]]; then
-  SMA_ID=$(aws chime-sdk-voice list-sip-media-applications \
-    --query "SipMediaApplications[?Name=='$SMA_NAME'].SipMediaApplicationId | [0]" --output text)
-  if [[ -z "$SMA_ID" || "$SMA_ID" == None ]]; then
-    SMA_ID=$(aws chime-sdk-voice create-sip-media-application --aws-region "$AWS_REGION" \
-      --name "$SMA_NAME" --endpoints "LambdaArn=$FN_ARN" \
-      --query SipMediaApplication.SipMediaApplicationId --output text)
+step "Lex bot $BOT (turns each spoken answer into text)"
+if none "${LEX_ALIAS_ARN:-}"; then
+  aws iam create-service-linked-role --aws-service-name lexv2.amazonaws.com --custom-suffix checkincall >/dev/null 2>&1 || true
+  LEX_ROLE="arn:aws:iam::$ACCOUNT:role/aws-service-role/lexv2.amazonaws.com/AWSServiceRoleForLexV2Bots_checkincall"
+  BOT_ID=$(aws lexv2-models list-bots --filters "name=BotName,values=$BOT,operator=EQ" \
+    --query 'botSummaries[0].botId' --output text)
+  if none "$BOT_ID"; then
+    sleep 10
+    BOT_ID=$(aws lexv2-models create-bot --bot-name "$BOT" --role-arn "$LEX_ROLE" \
+      --data-privacy childDirected=false --idle-session-ttl-in-seconds 300 --query botId --output text)
+    until [[ $(aws lexv2-models describe-bot --bot-id "$BOT_ID" --query botStatus --output text) == Available ]]; do sleep 3; done
+    aws lexv2-models create-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
+      --nlu-intent-confidence-threshold 0.9 --voice-settings voiceId=Joanna,engine=neural >/dev/null
+    until [[ $(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US --query botLocaleStatus --output text) == NotBuilt ]]; do sleep 3; done
+    # Lex needs one real intent; every actual answer lands in FallbackIntent, whose hook stores the words.
+    aws lexv2-models create-intent --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
+      --intent-name Unused --sample-utterances '[{"utterance":"zebra quartz placeholder unused"}]' >/dev/null
+    aws lexv2-models update-intent --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
+      --intent-id FALLBCKINT --intent-name FallbackIntent --parent-intent-signature AMAZON.FallbackIntent \
+      --fulfillment-code-hook enabled=true >/dev/null
   fi
-  save SMA_ID "$SMA_ID"
+  aws lexv2-models build-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US >/dev/null
+  until [[ $(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US --query botLocaleStatus --output text) == Built ]]; do sleep 5; done
+  BOT_VERSION=$(aws lexv2-models create-bot-version --bot-id "$BOT_ID" \
+    --bot-version-locale-specification '{"en_US":{"sourceBotVersion":"DRAFT"}}' --query botVersion --output text)
+  until [[ $(aws lexv2-models describe-bot-version --bot-id "$BOT_ID" --bot-version "$BOT_VERSION" --query botStatus --output text) == Available ]]; do sleep 3; done
+  ALIAS_ID=$(aws lexv2-models create-bot-alias --bot-id "$BOT_ID" --bot-alias-name live --bot-version "$BOT_VERSION" \
+    --bot-alias-locale-settings "$(jq -n --arg fn "$FN_ARN" '{en_US: {enabled: true,
+      codeHookSpecification: {lambdaCodeHook: {lambdaARN: $fn, codeHookInterfaceVersion: "1.0"}}}}')" \
+    --query botAliasId --output text)
+  until [[ $(aws lexv2-models describe-bot-alias --bot-id "$BOT_ID" --bot-alias-id "$ALIAS_ID" --query botAliasStatus --output text) == Available ]]; do sleep 3; done
+  LEX_ALIAS_ARN="arn:aws:lex:$AWS_REGION:$ACCOUNT:bot-alias/$BOT_ID/$ALIAS_ID"
+  save LEX_ALIAS_ARN "$LEX_ALIAS_ARN"
 fi
-echo "SMA_ID=$SMA_ID"
+aws lambda add-permission --function-name "$FN" --statement-id lex-answers \
+  --action lambda:InvokeFunction --principal lexv2.amazonaws.com \
+  --source-arn "$LEX_ALIAS_ARN" >/dev/null 2>&1 || true
+aws connect associate-bot --instance-id "$INSTANCE_ID" --lex-v2-bot "AliasArn=$LEX_ALIAS_ARN" 2>/dev/null || true
+echo "LEX_ALIAS_ARN=$LEX_ALIAS_ARN"
+
+step "Contact flows"
+upsert_flow() { # name file -> id
+  local name=$1 file=$2 content id
+  content=$(sed -e "s|__LAMBDA_ARN__|$FN_ARN|g" -e "s|__LEX_ALIAS_ARN__|$LEX_ALIAS_ARN|g" "$file" | jq -c .)
+  id=$(aws connect list-contact-flows --instance-id "$INSTANCE_ID" --contact-flow-types CONTACT_FLOW \
+    --query "ContactFlowSummaryList[?Name=='$name'].Id | [0]" --output text)
+  if none "$id"; then
+    id=$(aws connect create-contact-flow --instance-id "$INSTANCE_ID" --name "$name" --type CONTACT_FLOW \
+      --content "$content" --query ContactFlowId --output text)
+  else
+    aws connect update-contact-flow-content --instance-id "$INSTANCE_ID" --contact-flow-id "$id" --content "$content"
+  fi
+  echo "$id"
+}
+FLOW_ID=$(upsert_flow "$NAME-checkin" infra/flows/checkin.json)
+INBOUND_FLOW_ID=$(upsert_flow "$NAME-inbound" infra/flows/inbound.json)
+save FLOW_ID "$FLOW_ID"
+echo "FLOW_ID=$FLOW_ID INBOUND_FLOW_ID=$INBOUND_FLOW_ID"
 
 step "Phone number"
-if [[ -z "${FROM_NUMBER:-}" ]]; then
-  FROM_NUMBER=$(aws chime-sdk-voice list-phone-numbers --product-type SipMediaApplicationDialIn \
-    --query 'PhoneNumbers[0].E164PhoneNumber' --output text)
-  if [[ -z "$FROM_NUMBER" || "$FROM_NUMBER" == None ]]; then
-    FROM_NUMBER=$(aws chime-sdk-voice search-available-phone-numbers --area-code "$AREA_CODE" \
-      --phone-number-type Local --max-results 1 --query 'E164PhoneNumbers[0]' --output text)
-    [[ "$FROM_NUMBER" == +1* ]] || { echo "no $AREA_CODE numbers available"; exit 1; }
-    ORDER=$(aws chime-sdk-voice create-phone-number-order --product-type SipMediaApplicationDialIn \
-      --e164-phone-numbers "$FROM_NUMBER" --query PhoneNumberOrder.PhoneNumberOrderId --output text)
-    for _ in $(seq 1 60); do
-      STATUS=$(aws chime-sdk-voice get-phone-number-order --phone-number-order-id "$ORDER" \
-        --query PhoneNumberOrder.Status --output text)
-      [[ "$STATUS" == Successful ]] && break
-      [[ "$STATUS" == Failed || "$STATUS" == Cancelled ]] && { echo "number order $STATUS"; exit 1; }
-      sleep 5
-    done
-  fi
+if none "${FROM_NUMBER:-}"; then
+  for prefix in $NUMBER_PREFIXES; do
+    FROM_NUMBER=$(aws connect search-available-phone-numbers --target-arn "$INSTANCE_ARN" \
+      --phone-number-country-code US --phone-number-type DID --phone-number-prefix "$prefix" \
+      --max-results 1 --query 'AvailableNumbersList[0].PhoneNumber' --output text)
+    none "$FROM_NUMBER" || break
+  done
+  none "$FROM_NUMBER" && { echo "no numbers available"; exit 1; }
+  NUMBER_ID=$(aws connect claim-phone-number --target-arn "$INSTANCE_ARN" --phone-number "$FROM_NUMBER" \
+    --phone-number-description "CheckIn Call" --query PhoneNumberId --output text)
+  until [[ $(aws connect describe-phone-number --phone-number-id "$NUMBER_ID" --query ClaimedPhoneNumberSummary.PhoneNumberStatus.Status --output text) == CLAIMED ]]; do sleep 3; done
   save FROM_NUMBER "$FROM_NUMBER"
+  save NUMBER_ID "$NUMBER_ID"
 fi
+aws connect associate-phone-number-contact-flow --phone-number-id "$NUMBER_ID" \
+  --instance-id "$INSTANCE_ID" --contact-flow-id "$INBOUND_FLOW_ID"
 echo "FROM_NUMBER=$FROM_NUMBER"
-
-step "SIP rule for calls back to $FROM_NUMBER"
-RULE_ID=$(aws chime-sdk-voice list-sip-rules --query "SipRules[?TriggerValue=='$FROM_NUMBER'].SipRuleId | [0]" --output text)
-if [[ -z "$RULE_ID" || "$RULE_ID" == None ]]; then
-  aws chime-sdk-voice create-sip-rule --name "$NAME-inbound" --trigger-type ToPhoneNumber \
-    --trigger-value "$FROM_NUMBER" \
-    --target-applications "SipMediaApplicationId=$SMA_ID,Priority=1,AwsRegion=$AWS_REGION" >/dev/null
-fi
 
 step "Worker settings"
 aws lambda update-function-configuration --function-name "$FN" --environment "$(env_json)" >/dev/null
@@ -162,15 +182,16 @@ RULE_ARN=$(aws events put-rule --name "$NAME-tick" --schedule-expression 'rate(1
   --state ENABLED --query RuleArn --output text)
 aws lambda add-permission --function-name "$FN" --statement-id events-tick \
   --action lambda:InvokeFunction --principal events.amazonaws.com --source-arn "$RULE_ARN" >/dev/null 2>&1 || true
-aws events put-targets --rule "$NAME-tick" --targets "Id=worker,Arn=$FN_ARN,Input='{\"type\":\"tick\"}'" >/dev/null
+aws events put-targets --rule "$NAME-tick" --targets "$(jq -n --arg fn "$FN_ARN" \
+  '[{Id: "worker", Arn: $fn, Input: "{\"type\":\"tick\"}"}]')" >/dev/null
 
 if [[ -n "$ALERT_EMAIL" ]]; then
-  step "Budget alarm (Chime voice + Transcribe, \$20 a month)"
+  step "Budget alarm (Connect + Lex, \$20 a month)"
   if ! aws budgets describe-budget --account-id "$ACCOUNT" --budget-name "$NAME-voice" >/dev/null 2>&1; then
     aws budgets create-budget --account-id "$ACCOUNT" --budget "$(jq -n '{
       BudgetName: "checkin-call-voice", BudgetType: "COST", TimeUnit: "MONTHLY",
       BudgetLimit: {Amount: "20", Unit: "USD"},
-      CostFilters: {Service: ["Amazon Chime", "Amazon Transcribe"]}}')" \
+      CostFilters: {Service: ["Amazon Connect", "Amazon Lex"]}}')" \
       --notifications-with-subscribers "$(jq -n --arg e "$ALERT_EMAIL" '[{
         Notification: {NotificationType: "ACTUAL", ComparisonOperator: "GREATER_THAN", Threshold: 80, ThresholdType: "PERCENTAGE"},
         Subscribers: [{SubscriptionType: "EMAIL", Address: $e}]}]')"

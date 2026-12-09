@@ -1,11 +1,11 @@
-import { ChimeSDKVoiceClient, CreateSipMediaApplicationCallCommand } from "@aws-sdk/client-chime-sdk-voice";
+import { ConnectClient, DescribeContactCommand, StartOutboundVoiceContactCommand } from "@aws-sdk/client-connect";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import type { Call, Person } from "../../src/lib/types.ts";
 import { db, getPerson, moveCall } from "./db.ts";
 import { env } from "./env.ts";
-import { finish, startProcessing } from "./sma.ts";
+import { finish, startProcessing } from "./voice.ts";
 
-const voice = new ChimeSDKVoiceClient({});
+const connect = new ConnectClient({});
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString();
 
@@ -53,8 +53,7 @@ async function sweepStuck() {
     .from("calls")
     .select("*")
     .or(
-      `and(status.eq.dialing,updated_at.lt.${minutesAgo(3)}),` +
-        `and(status.eq.in_progress,updated_at.lt.${minutesAgo(8)}),` +
+      `status.in.(dialing,in_progress),` +
         `and(status.in.(recorded,processing),updated_at.lt.${minutesAgo(6)})`,
     )
     .limit(20);
@@ -64,8 +63,24 @@ async function sweepStuck() {
       if (moved) await startProcessing(call.id);
       continue;
     }
+    if (!(await hasEnded(call))) continue;
     const person = await getPerson(call.person_id);
     if (person) await finish(call, person);
+  }
+}
+
+/** Asks Connect whether the call is over; falls back to age when the contact can't be read. */
+async function hasEnded(call: Call) {
+  const age = Date.now() - new Date(call.updated_at).getTime();
+  if (!call.transaction_id) return age > 3 * 60_000;
+  try {
+    const { Contact } = await connect.send(
+      new DescribeContactCommand({ InstanceId: env.connectInstanceId, ContactId: call.transaction_id }),
+    );
+    return Boolean(Contact?.DisconnectTimestamp) || age > 15 * 60_000;
+  } catch (e) {
+    console.warn("describe contact failed", call.id, e);
+    return age > 10 * 60_000;
   }
 }
 
@@ -99,17 +114,17 @@ async function dialDue() {
     const claimed = await moveCall(call.id, ["queued"], { status: "dialing", started_at: new Date().toISOString() });
     if (!claimed) continue;
     try {
-      const out = await voice.send(
-        new CreateSipMediaApplicationCallCommand({
-          SipMediaApplicationId: env.smaId,
-          FromPhoneNumber: env.fromNumber,
-          ToPhoneNumber: person.phone,
-          ArgumentsMap: { callId: call.id },
+      const out = await connect.send(
+        new StartOutboundVoiceContactCommand({
+          InstanceId: env.connectInstanceId,
+          ContactFlowId: env.contactFlowId,
+          SourcePhoneNumber: env.fromNumber,
+          DestinationPhoneNumber: person.phone,
+          ClientToken: call.id,
+          Attributes: { callId: call.id, voice: person.voice, stage: "start", tries: "0", input: "-" },
         }),
       );
-      await moveCall(call.id, ["dialing", "in_progress"], {
-        transaction_id: out.SipMediaApplicationCall?.TransactionId ?? null,
-      });
+      await moveCall(call.id, ["dialing", "in_progress"], { transaction_id: out.ContactId ?? null });
     } catch (e) {
       console.error("dial failed", call.id, e);
       await moveCall(call.id, ["dialing"], { status: "failed", error: "We couldn't place this call. We'll try again at the next scheduled time." });
