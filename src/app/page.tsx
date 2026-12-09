@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CallScene } from "@/components/landing/CallScene";
+import { Montage } from "@/components/landing/Montage";
 import { DrawLine, Drift, Reveal } from "@/components/landing/Reveal";
 import { SiteFooter, SiteNav } from "@/components/SiteChrome";
 
@@ -46,15 +47,16 @@ export default function Home() {
       <SiteNav />
 
       <main className="flex-1">
-        {/* Hero: her morning, not our product. */}
-        <section className="relative overflow-hidden pt-28 sm:pt-32">
-          <div className="mx-auto grid w-full max-w-[1240px] items-center gap-12 px-5 pb-24 sm:px-14 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+        {/* Hero: their lives, not our product. */}
+        <section id="top" className="relative overflow-hidden pt-[calc(var(--safe-top)+5.5rem)] md:pt-32">
+          <div className="mx-auto grid w-full max-w-[1240px] items-center gap-12 px-5 pb-24 sm:px-14 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
             <Reveal>
               <p className="text-sm font-semibold text-gold-text">Peace of mind, on a schedule</p>
               <h1 className="text-display mt-5">Hear from the people you love. Every day.</h1>
               <p className="text-lead mt-7 max-w-xl text-ink-2">
-                CheckIn Call phones your mother, your son at college, your friend home from surgery, on the days you
-                choose. They just talk. A minute later you know how they are.
+                CheckIn Call phones the people you worry about, on the days you choose: a parent who lives alone, a
+                student far from home, a friend after surgery, someone on the night shift. They just talk. A minute
+                later you know how they are.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link href="/signup" className="btn-primary min-h-12 px-7 text-[1.0625rem]">
@@ -67,26 +69,13 @@ export default function Home() {
               <p className="mt-6 text-[0.9375rem] text-muted">Free while in preview. US, Canada and UK numbers.</p>
             </Reveal>
 
-            <div className="relative">
-              <Reveal y={40}>
-                <Drift
-                  src="/photos/hero-grandma.jpg"
-                  alt="A grandmother in a bright wrapper laughing on the phone on her wooden porch in the morning sun"
-                  className="aspect-[4/5] w-full rounded-[var(--radius-panel)] shadow-[var(--shadow-float)] sm:aspect-[5/6]"
-                  strength={30}
-                  priority
-                />
-              </Reveal>
-              <Reveal delay={0.35} className="absolute -bottom-6 left-3 right-3 sm:-left-10 sm:right-auto sm:w-[23rem]">
-                <CallScene />
-              </Reveal>
-            </div>
+            <Montage className="order-first pb-6 sm:pb-10 lg:order-none" />
           </div>
           <div className="ground h-6" aria-hidden />
         </section>
 
         {/* Moments */}
-        <section id="moments" className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-36">
+        <section id="moments" className="scroll-mt-16 mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-36">
           <Reveal className="max-w-2xl">
             <h2 className="text-section">The call is short. The calm lasts all day.</h2>
             <p className="text-lead mt-5 text-ink-2">
@@ -110,8 +99,29 @@ export default function Home() {
           </div>
         </section>
 
+        {/* One call, start to finish */}
+        <section className="mx-auto grid w-full max-w-[1240px] items-center gap-12 px-5 pb-24 sm:px-14 sm:pb-36 lg:grid-cols-2 lg:gap-20">
+          <Reveal>
+            <p className="text-sm font-semibold text-gold-text">Listen in</p>
+            <h2 className="text-section mt-4">It sounds like a friend checking in.</h2>
+            <p className="text-lead mt-5 text-ink-2">
+              A warm voice asks your questions, waits while they talk, and answers kindly before the next one. When
+              they hang up, you get a short note: how they sounded, what they said, and anything that needs you.
+            </p>
+          </Reveal>
+          <Reveal delay={0.15} className="relative">
+            <div className="absolute -inset-6 -z-10 overflow-hidden rounded-[var(--radius-panel)] sm:-inset-10" aria-hidden>
+              <div
+                className="h-full w-full scale-110 bg-cover bg-center opacity-70 blur-[2px]"
+                style={{ backgroundImage: "url(/photos/hero-grandma.jpg)" }}
+              />
+            </div>
+            <CallScene className="mx-auto max-w-[26rem] py-6 sm:py-10" />
+          </Reveal>
+        </section>
+
         {/* How it works */}
-        <section id="how" className="border-y border-line bg-card">
+        <section id="how" className="scroll-mt-16 border-y border-line bg-card">
           <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-32">
             <Reveal>
               <h2 className="text-section max-w-2xl">Two minutes to set up. Then it just happens.</h2>
@@ -134,7 +144,7 @@ export default function Home() {
         </section>
 
         {/* Trust, set on raw wood */}
-        <section id="trust" className="ground">
+        <section id="trust" className="scroll-mt-16 ground">
           <div className="mx-auto w-full max-w-[1240px] px-5 py-24 sm:px-14 sm:py-32">
             <Reveal>
               <h2 className="text-section max-w-2xl text-silver-50">Built to be trusted with the people you love.</h2>

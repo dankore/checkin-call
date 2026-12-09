@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Onest } from "next/font/google";
+import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
 const onest = Onest({ variable: "--font-onest", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600"] });
@@ -14,9 +15,14 @@ export const metadata: Metadata = {
   title: "CheckIn Call: a phone call that checks on the people you love",
   description:
     "Choose who to call, when, and what to ask. They answer on any phone, no app. You hear how they are a minute after they hang up, and right away when something is off.",
+  applicationName: "CheckIn Call",
+  appleWebApp: { capable: true, title: "CheckIn", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f3f4f3" },
     { media: "(prefers-color-scheme: dark)", color: "#141211" },
@@ -31,7 +37,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
       </head>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }

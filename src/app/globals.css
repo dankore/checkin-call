@@ -74,6 +74,41 @@ body {
   outline-offset: 3px;
 }
 
+/* Tailwind v4's preflight gives buttons cursor: default; everything clickable gets the hand again. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"],
+  [role="radio"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  input[type="color"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
+/* Room for the phone's notch and home bar when installed as an app. */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 64px;
+}
+
 /* Buttons: platinum for the main action, glass for the second, quiet for cancel. */
 @utility btn {
   position: relative;
@@ -176,6 +211,11 @@ body {
   background: var(--sig-glass);
   backdrop-filter: blur(var(--blur-frost)) saturate(160%);
   box-shadow: inset 0 1px 0 var(--sig-glass-edge), inset 0 0 0 1px var(--sig-rule-strong), var(--shadow-float);
+}
+/* Edge-to-edge frost for phone bars: the top bar and the tab bar. */
+@utility glass-bar {
+  background: color-mix(in oklab, var(--sig-paper) 84%, transparent);
+  backdrop-filter: blur(var(--blur-frost)) saturate(160%);
 }
 @utility field {
   width: 100%;

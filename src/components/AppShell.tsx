@@ -1,24 +1,35 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { backend, type SessionUser, useSession } from "@/lib/backend";
 import { Logo } from "./Logo";
 import { ModeSwitch } from "./ModeSwitch";
+import { TabBar, type Tab } from "./TabBar";
 
-const UserContext = createContext<SessionUser | null>(null);
+type Shell = { user: SessionUser; admin: boolean; signOut: () => Promise<void> };
+
+const ShellContext = createContext<Shell | null>(null);
+
+function useShellContext(): Shell {
+  const shell = useContext(ShellContext);
+  if (!shell) throw new Error("used outside AppShell");
+  return shell;
+}
 
 export function useUser(): SessionUser {
-  const user = useContext(UserContext);
-  if (!user) throw new Error("useUser outside AppShell");
-  return user;
+  return useShellContext().user;
+}
+
+export function useShell(): Shell {
+  return useShellContext();
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { user, loading } = useSession();
-
   const [admin, setAdmin] = useState(false);
 
   useEffect(() => {
@@ -32,14 +43,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       .then(({ data }) => setAdmin(data === true));
   }, [user]);
 
-  async function signOut() {
+  const signOut = useCallback(async () => {
     await backend().auth.signOut();
     router.replace("/");
-  }
+  }, [router]);
+
+  const tabs: Tab[] = [
+    {
+      href: "/app",
+      label: "Check-ins",
+      icon: "people",
+      current: pathname === "/app" || pathname.startsWith("/app/p/"),
+    },
+    { href: "/app/new", label: "Add", icon: "add", current: pathname === "/app/new" },
+    ...(admin ? [{ href: "/admin", label: "Admin", icon: "shield", current: pathname.startsWith("/admin") } as Tab] : []),
+    { href: "/app/menu", label: "Menu", icon: "menu", current: pathname === "/app/menu" },
+  ];
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-[300] px-4 pt-4">
+      {/* Phone: a thin bar under the status bar. */}
+      <header
+        className="glass-bar sticky top-0 z-[300] md:hidden"
+        style={{ paddingTop: "var(--safe-top)", boxShadow: "inset 0 -1px 0 var(--sig-rule)" }}
+      >
+        <div className="flex h-14 items-center justify-between px-4">
+          <Logo href="/app" />
+          <ModeSwitch compact />
+        </div>
+      </header>
+
+      {/* Tablet and desktop: the floating glass bar. */}
+      <header className="sticky top-0 z-[300] hidden px-4 pt-4 md:block">
         <div className="glass mx-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-[var(--radius-card)] px-4 py-2.5">
           <Logo href="/app" />
           {user && (
@@ -50,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               )}
               <span className="hidden text-muted lg:inline">{user.email}</span>
-              <ModeSwitch className="hidden sm:inline-flex" />
+              <ModeSwitch />
               <button onClick={signOut} className="btn-ghost min-h-10 px-4">
                 Sign out
               </button>
@@ -58,13 +93,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 py-10">
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-6 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+2rem)] sm:px-5 md:py-10">
         {loading || !user ? (
           <p className="text-muted">Checking sign-in…</p>
         ) : (
-          <UserContext.Provider value={user}>{children}</UserContext.Provider>
+          <ShellContext.Provider value={{ user, admin, signOut }}>{children}</ShellContext.Provider>
         )}
       </main>
+
+      {user && <TabBar id="app" label="App" tabs={tabs} />}
     </div>
   );
 }

@@ -1,11 +1,35 @@
 import Link from "next/link";
 import { Logo, Mark } from "./Logo";
+import { LandingTabs } from "./landing/LandingTabs";
 import { ModeSwitch } from "./ModeSwitch";
 
-/** Floating frost-glass bar, 16px from the top. */
+/** Phones: a thin frost bar under the status bar, with tabs at the bottom. Larger screens: a floating glass bar. */
 export function SiteNav() {
   return (
-    <header className="fixed inset-x-0 top-4 z-[300] px-4">
+    <>
+      <header
+        className="glass-bar fixed inset-x-0 top-0 z-[300] md:hidden"
+        style={{ paddingTop: "var(--safe-top)", boxShadow: "inset 0 -1px 0 var(--sig-rule)" }}
+      >
+        <div className="flex h-14 items-center justify-between gap-2 px-4">
+          <Logo />
+          <div className="flex items-center gap-1">
+            <ModeSwitch compact />
+            <Link href="/login" className="btn-quiet px-2 text-sm">
+              Sign in
+            </Link>
+          </div>
+        </div>
+      </header>
+      <LandingTabs />
+      <SiteNavWide />
+    </>
+  );
+}
+
+function SiteNavWide() {
+  return (
+    <header className="fixed inset-x-0 top-4 z-[300] hidden px-4 md:block">
       <nav className="glass mx-auto flex w-full max-w-[1240px] items-center justify-between gap-4 rounded-[var(--radius-card)] px-4 py-2.5 sm:px-5">
         <Logo />
         <div className="hidden items-center gap-7 text-sm font-semibold text-ink-2 lg:flex">
@@ -43,7 +67,7 @@ export function SiteFooter() {
         boxShadow: "inset 0 3px 0 var(--wood-500)",
       }}
     >
-      <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-6 px-5 py-10 sm:px-14">
+      <div className="mx-auto flex w-full max-w-[1240px] flex-wrap items-center justify-between gap-6 px-5 pt-10 pb-[calc(var(--tabbar-h)+var(--safe-bottom)+2.5rem)] sm:px-14 md:pb-10">
         <div className="flex items-center gap-3">
           <Mark className="h-10 w-10" />
           <div>
@@ -61,7 +85,6 @@ export function SiteFooter() {
           <a href="https://www.dankore.com" className="hover:underline">
             dankore.com
           </a>
-          <ModeSwitch className="bg-white/10 md:hidden" />
         </div>
       </div>
     </footer>

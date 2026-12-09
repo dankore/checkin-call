@@ -55,9 +55,11 @@ export default function Dashboard() {
           <p className="mt-1 text-muted">Everyone you call, how they sounded, and what’s next.</p>
         </div>
         {people.length < 5 && (
-          <Link href="/app/new" className="btn-primary">
-            + Add someone
-          </Link>
+          <div className="hidden md:block">
+            <Link href="/app/new" className="btn-primary">
+              + Add someone
+            </Link>
+          </div>
         )}
       </div>
 
