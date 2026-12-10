@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useShell } from "@/components/AppShell";
 import { Notice, SettingsPage } from "@/components/Settings";
@@ -248,7 +249,15 @@ export default function TextSettingsPage() {
           </form>
           <p className="text-sm text-muted">
             By sending a code you agree to get CheckIn Call alerts at this number. How often depends on your check-ins.
-            Message and data rates may apply. Reply STOP to stop, HELP for help.
+            Message and data rates may apply. Reply STOP to stop, HELP for help. See our{" "}
+            <Link href="/terms" className="underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline">
+              Privacy policy
+            </Link>
+            .
           </p>
         </section>
       )}
