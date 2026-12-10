@@ -13,6 +13,7 @@
     "auth": {
       "appName": "CheckIn Call",
       "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
+      "rateLimit": { "enabled": true },
       "plugins": {
         "emailOtp": { "enabled": true, "otpLength": 6, "expiresIn": 600 }
       },
