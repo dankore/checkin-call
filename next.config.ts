@@ -15,6 +15,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "checkin-call.amplify.app" }],
+        destination: "https://checkin.dankore.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
