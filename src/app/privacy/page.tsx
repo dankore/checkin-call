@@ -7,7 +7,7 @@ export default function Privacy() {
   return (
     <LegalPage title="Privacy" updated="December 9, 2026">
       <p>
-        CheckIn Call is made by Dankore in Cedar Rapids, Iowa. This page says what we keep, why, and how to have it
+        CheckIn Call is made by Dankore Software in Cedar Rapids, Iowa. This page says what we keep, why, and how to have it
         removed. The short version: we keep only what the check-ins need, we never sell it, and no call audio is
         stored.
       </p>

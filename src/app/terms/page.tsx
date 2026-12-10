@@ -8,7 +8,7 @@ export default function Terms() {
   return (
     <LegalPage title="Terms" updated="December 9, 2026">
       <p>
-        These terms cover your use of CheckIn Call, made by Dankore in Cedar Rapids, Iowa. By creating an account you
+        These terms cover your use of CheckIn Call, made by Dankore Software in Cedar Rapids, Iowa. By creating an account you
         agree to them.
       </p>
 
@@ -62,7 +62,7 @@ export default function Terms() {
 
       <Section title="No warranty">
         <p>
-          The service is provided as it is. To the extent the law allows, Dankore is not liable for missed calls, wrong
+          The service is provided as it is. To the extent the law allows, Dankore Software is not liable for missed calls, wrong
           summaries, or decisions made from them.
         </p>
       </Section>

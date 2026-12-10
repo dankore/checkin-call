@@ -71,7 +71,7 @@ export function SiteFooter() {
           <Mark className="h-10 w-10" />
           <div>
             <p className="font-display text-2xl font-medium">CheckIn Call</p>
-            <p className="text-sm text-silver-50/80">Made by Dankore in Cedar Rapids, Iowa.</p>
+            <p className="text-sm text-silver-50/80">Made by Dankore Software in Cedar Rapids, Iowa.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-6 text-sm font-semibold">
@@ -87,8 +87,8 @@ export function SiteFooter() {
           <Link href="/terms" className="hover:underline">
             Terms
           </Link>
-          <a href="https://www.dankore.com" className="hover:underline">
-            dankore.com
+          <a href="https://www.dankoresoft.com" className="hover:underline">
+            dankoresoft.com
           </a>
         </div>
       </div>
