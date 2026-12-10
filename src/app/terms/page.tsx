@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms · CheckIn Call" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms" updated="December 9, 2026">
+    <LegalPage title="Terms" updated="December 10, 2026">
       <p>
         These terms cover your use of CheckIn Call, made by Dankore Software in Cedar Rapids, Iowa. By creating an account you
         agree to them.
@@ -46,6 +46,21 @@ export default function Terms() {
         <p>
           An account can have up to 100 people and up to 20 Call now calls a day, to keep the service safe for
           everyone.
+        </p>
+      </Section>
+
+      <Section title="Text alerts">
+        <p>
+          You can choose to get your alerts by text as well as email, at your own mobile number only. In Nigeria they
+          come by WhatsApp. You confirm the number with a code first. How many texts you get depends on your
+          check-ins and the option you pick: urgent and missed calls only, or a note after every check-in. Each text
+          uses credits, shown in the app before you turn texts on; a long one can count as two. If you run out of
+          credits, texts stop and emails still arrive.
+        </p>
+        <p>
+          Message and data rates may apply. Reply STOP to any text to stop them, and HELP for help, or turn them off
+          in Settings. Carriers are not liable for delayed or undelivered messages. Texts are a convenience, never a
+          way to reach emergency help.
         </p>
       </Section>
 

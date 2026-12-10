@@ -39,6 +39,7 @@ export default function SettingsHome() {
                     : `About ${callsLeft(credits.balance)} calls left. Buy more or see history.`
               }
             />
+            <SettingsLink href="/app/settings/texts" title="Text alerts" body="Get alerts by text too, or WhatsApp in Nigeria" />
           </SettingsGroup>
 
           <SettingsGroup title="Account">

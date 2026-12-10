@@ -6,6 +6,7 @@ import { removeDeletedAccounts, syncAccounts } from "./accounts.ts";
 import { canAfford, chargeUncharged, grantMissingTrials, notifyOutOfCredits } from "./credits.ts";
 import { db, getPerson, moveCall } from "./db.ts";
 import { env } from "./env.ts";
+import { sendPendingCodes } from "./texts.ts";
 import { finish, startProcessing } from "./voice.ts";
 
 const connect = new ConnectClient({});
@@ -14,7 +15,7 @@ const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString(
 
 /** Runs every minute: plan scheduled calls, clean up stuck ones, dial what's due, then account housekeeping. */
 export async function tick() {
-  const steps = [planScheduled, sweepStuck, dialDue, chargeUncharged, removeDeletedAccounts, syncAccounts, grantMissingTrials];
+  const steps = [sendPendingCodes, planScheduled, sweepStuck, dialDue, chargeUncharged, removeDeletedAccounts, syncAccounts, grantMissingTrials];
   const failed: unknown[] = [];
   for (const step of steps) {
     try {

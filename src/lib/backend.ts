@@ -116,7 +116,15 @@ const CHECKS: Record<string, string> = {
   people_alert_emails_check: "Add 1 to 3 different, valid email addresses for alerts.",
   people_timezone_check: "Pick a time zone from the list.",
   people_phone_check: "We can't call that number. Premium-rate, personal and Caribbean numbers aren't supported.",
+  text_settings_phone_check: "We can't text that number. Use a mobile number from the list of countries.",
 };
+
+const TEXTS: [string, string][] = [
+  ["texts are not available", "Texts to that country are coming soon."],
+  ["add credits before turning on texts", "Add credits first. Each text uses credits."],
+  ["too many codes today", "That's too many codes for today. Try again tomorrow."],
+  ["confirm your number first", "Confirm your number with the code first."],
+];
 
 export function friendlyError(error: { code?: string; message?: string } | null | undefined): string {
   if (!error) return "";
@@ -124,7 +132,9 @@ export function friendlyError(error: { code?: string; message?: string } | null 
   if (error.message?.includes("20 test calls")) return "That's 20 Call now calls today. Scheduled calls still go out as planned.";
   if (error.message?.includes("call to this person is in progress"))
     return "A call to this person is happening now. Try again when it ends.";
-  const check = error.message?.match(/check constraint "(people_\w+_check)"/)?.[1];
+  const text = TEXTS.find(([needle]) => error.message?.includes(needle));
+  if (text) return text[1];
+  const check = error.message?.match(/check constraint "(\w+_check)"/)?.[1];
   if (check && CHECKS[check]) return CHECKS[check];
   if (error.code && FRIENDLY[error.code]) return FRIENDLY[error.code];
   return "Something went wrong. Please try again.";

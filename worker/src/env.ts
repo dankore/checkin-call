@@ -29,6 +29,17 @@ export const env = {
   get dailyCallCap() {
     return Number(process.env.DAILY_CALL_CAP ?? 10);
   },
+  /** Toll-free or 10DLC number (or its ARN) that sends SMS. Empty until carriers approve it. */
+  get smsFrom() {
+    return process.env.SMS_FROM ?? "";
+  },
+  get smsConfigSet() {
+    return process.env.SMS_CONFIG_SET ?? "";
+  },
+  /** AWS End User Messaging Social phone number ID for WhatsApp. */
+  get whatsappPhoneId() {
+    return process.env.WHATSAPP_PHONE_ID ?? "";
+  },
   get functionName() {
     return need("AWS_LAMBDA_FUNCTION_NAME");
   },

@@ -8,6 +8,7 @@ import { useShell } from "@/components/AppShell";
 const LINKS = [
   { href: "/app/settings", label: "All settings" },
   { href: "/app/settings/credits", label: "Credits" },
+  { href: "/app/settings/texts", label: "Text alerts" },
   { href: "/app/settings/name", label: "Your name" },
   { href: "/app/settings/email", label: "Email address" },
   { href: "/app/settings/sign-in", label: "Sign-in and devices" },

@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · CheckIn Call" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy" updated="December 9, 2026">
+    <LegalPage title="Privacy" updated="December 10, 2026">
       <p>
         CheckIn Call is made by Dankore Software in Cedar Rapids, Iowa. This page says what we keep, why, and how to have it
         removed. The short version: we keep only what the check-ins need, we never sell it, and no call audio is
@@ -16,7 +16,12 @@ export default function Privacy() {
         <p>
           Your email address and, if you give it, your name. If you sign in with Google, we receive your name, email
           address and profile picture from Google, and nothing else from your Google account. We also keep your
-          credit balance and its history: free credits, answered calls, and purchases with their amounts.
+          credit balance and its history: free credits, answered calls, text alerts, and purchases with their amounts.
+        </p>
+        <p>
+          If you turn on text alerts, we keep your mobile number, when you confirmed it, and which alerts you want.
+          We use it only to send the CheckIn Call alerts you asked for. We never sell or share your mobile number or
+          your consent to get texts with anyone for marketing.
         </p>
       </Section>
 
@@ -42,7 +47,7 @@ export default function Privacy() {
       <Section title="Who handles the data">
         <p>
           Everything runs on Amazon Web Services in the United States: AWS Amplify for the app and database, Amazon
-          Connect and Lex for calls, Amazon Bedrock to write the summary, and Amazon SES for email. Summaries are made
+          Connect and Lex for calls, Amazon Bedrock to write the summary, Amazon SES for email, and AWS End User Messaging for text alerts (and Meta, for WhatsApp alerts in Nigeria). Summaries are made
           by a model on Bedrock, and AWS does not use them to train models. Google handles sign-in only if you choose
           it. When you buy credits, Stripe takes the payment: your card details go to Stripe and never reach us. We
           receive only the amount, your email, and a payment reference.

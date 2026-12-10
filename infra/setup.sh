@@ -63,6 +63,7 @@ aws iam put-role-policy --role-name "$ROLE" --policy-name worker --policy-docume
     {Effect: "Allow", Action: ["bedrock:InvokeModel"],
      Resource: ["arn:aws:bedrock:*::foundation-model/*", "arn:aws:bedrock:*:\($a):inference-profile/*"]},
     {Effect: "Allow", Action: ["ses:SendEmail"], Resource: "*"},
+    {Effect: "Allow", Action: ["sms-voice:SendTextMessage", "social-messaging:SendWhatsAppMessage"], Resource: "*"},
     {Effect: "Allow", Action: ["connect:StartOutboundVoiceContact", "connect:DescribeContact"],
      Resource: [$inst, "\($inst)/*"]},
     {Effect: "Allow", Action: ["lambda:InvokeFunction"], Resource: $fn},
@@ -73,8 +74,9 @@ ROLE_ARN=$(aws iam get-role --role-name "$ROLE" --query Role.Arn --output text)
 env_json() {
   jq -n --arg backend "$BACKEND_URL" --arg inst "$INSTANCE_ID" --arg flow "${FLOW_ID:-}" \
     --arg from "${FROM_NUMBER:-}" --arg app "$APP_URL" --arg mail "$MAIL_FROM" \
+    --arg sms "${SMS_FROM:-}" --arg wa "${WHATSAPP_PHONE_ID:-}" \
     '{Variables: {BACKEND_URL: $backend, CONNECT_INSTANCE_ID: $inst, CONTACT_FLOW_ID: $flow,
-      FROM_NUMBER: $from, APP_URL: $app, MAIL_FROM: $mail}}'
+      FROM_NUMBER: $from, APP_URL: $app, MAIL_FROM: $mail, SMS_FROM: $sms, WHATSAPP_PHONE_ID: $wa}}'
 }
 
 step "Lambda $FN"

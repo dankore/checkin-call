@@ -4,6 +4,7 @@ import type { Alert, Call, Person } from "../../src/lib/types.ts";
 import { db } from "./db.ts";
 import { type Block, type Email, renderEmail } from "./email.ts";
 import { env } from "./env.ts";
+import { textOwner } from "./texts.ts";
 
 const ses = new SESv2Client({});
 
@@ -57,8 +58,10 @@ export async function raiseAlert(
     .select()
     .single();
   if (error) throw new Error(`raiseAlert: ${error.message}`);
-  if (!to.length) return;
   const urgent = level === "urgent";
+  const danger = urgent ? ` If they may be in danger, call ${emergencyFor(person)}.` : "";
+  await textOwner(person, "alert", `${title}.${danger} ${personLink(person)}`.trim());
+  if (!to.length) return;
   const ownerOnly = to !== person.alert_emails;
   const link = personLink(person);
   try {
@@ -111,4 +114,5 @@ export async function sendSummary(person: Person, call: Call) {
     reason: alertReason(person),
     emergency: emergencyFor(person),
   });
+  if (!urgent) await textOwner(person, "summary", `${subject}. ${link}`.trim());
 }

@@ -74,7 +74,13 @@ export type Alert = {
   created_at: string;
 };
 
-export type CreditKind = "trial" | "admin" | "call" | "purchase" | "refund" | "dispute";
+export type CreditKind = "trial" | "admin" | "call" | "text" | "purchase" | "refund" | "dispute";
+
+export type TextMode = "off" | "alerts" | "all";
+
+export type TextSettings = { phone: string; verified_at: string | null; mode: TextMode; opted_out_at: string | null };
+
+export type TextPlace = { id: string; texting: boolean; credits_per_text: number; text_channel: "sms" | "whatsapp" };
 
 export type CreditEntry = {
   id: string;

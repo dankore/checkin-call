@@ -25,7 +25,16 @@ type Overview = {
   })[];
 };
 
-type CountryRow = { id: string; name: string; callable: boolean; credits_per_minute: number; updated_at: string };
+type CountryRow = {
+  id: string;
+  name: string;
+  callable: boolean;
+  credits_per_minute: number;
+  texting: boolean;
+  credits_per_text: number;
+  text_channel: "sms" | "whatsapp";
+  updated_at: string;
+};
 
 type BillingSettings = {
   trial_credits: number;
@@ -64,7 +73,7 @@ export default function AdminPage() {
     setAllowed(true);
     const [o, c, b] = await Promise.all([
       backend().rpc("admin_overview"),
-      backend().from("countries").select("id, name, callable, credits_per_minute, updated_at").order("id"),
+      backend().from("countries").select("id, name, callable, credits_per_minute, texting, credits_per_text, text_channel, updated_at").order("id"),
       backend().rpc("admin_billing"),
     ]);
     if (o.error || c.error || b.error) return setError(friendlyError((o.error ?? c.error ?? b.error)!));
@@ -79,23 +88,23 @@ export default function AdminPage() {
     load();
   }, [load]);
 
-  async function toggle(row: CountryRow) {
+  async function toggle(row: CountryRow, field: "callable" | "texting") {
     setSaving(row.id);
     setError("");
-    const { error: e } = await backend().from("countries").update({ callable: !row.callable }).eq("id", row.id);
+    const { error: e } = await backend().from("countries").update({ [field]: !row[field] }).eq("id", row.id);
     setSaving(null);
     if (e) return setError(friendlyError(e));
-    setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, callable: !c.callable } : c)));
+    setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, [field]: !c[field] } : c)));
   }
 
-  async function setRate(row: CountryRow, value: number) {
-    if (!Number.isInteger(value) || value < 1 || value > 100 || value === row.credits_per_minute) return;
+  async function setRate(row: CountryRow, field: "credits_per_minute" | "credits_per_text", value: number) {
+    if (!Number.isInteger(value) || value < 1 || value > 100 || value === row[field]) return;
     setSaving(row.id);
     setError("");
-    const { error: e } = await backend().from("countries").update({ credits_per_minute: value }).eq("id", row.id);
+    const { error: e } = await backend().from("countries").update({ [field]: value }).eq("id", row.id);
     setSaving(null);
     if (e) return setError(friendlyError(e));
-    setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, credits_per_minute: value } : c)));
+    setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, [field]: value } : c)));
   }
 
   if (allowed === null) return <p className="text-muted">Loading…</p>;
@@ -168,10 +177,11 @@ export default function AdminPage() {
       {b && <BillingEditor settings={b.settings} onSaved={load} />}
 
       <section>
-        <h2 className="font-display text-3xl font-medium">Countries we call</h2>
+        <h2 className="font-display text-3xl font-medium">Countries we call and text</h2>
         <p className="mt-1 text-ink-2">
-          Switch a country on only after Amazon Connect allows calls there (US, Canada, Mexico and the UK are allowed
-          by default). Numbers from a country that is off can be saved, but their calls are skipped.
+          Switch calls on only after Amazon Connect allows calls there (US, Canada, Mexico and the UK are allowed by
+          default). Numbers from a country that is off can be saved, but their calls are skipped. Switch texting on
+          only once the texting number (or WhatsApp in Nigeria) is approved for that country.
         </p>
         <ul className="card mt-5 divide-y divide-line">
           {countries.map((c) => {
@@ -187,39 +197,27 @@ export default function AdminPage() {
                     {info?.crisis ? `, or ${info.crisis.number}` : ""}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-6">
-                <label className="flex items-center gap-2 text-sm text-ink-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    defaultValue={c.credits_per_minute}
+                <div className="space-y-3">
+                  <CountryControl
+                    rate={c.credits_per_minute}
+                    unit="a minute"
+                    on={c.callable}
+                    onLabel="Calling"
+                    what={`Calls to ${c.name}`}
                     disabled={saving === c.id}
-                    onBlur={(e) => setRate(c, Number(e.target.value))}
-                    className="field w-20 py-1.5 text-right tabular-nums"
-                    aria-label={`Credits a minute for ${c.name}`}
+                    onRate={(v) => setRate(c, "credits_per_minute", v)}
+                    onToggle={() => toggle(c, "callable")}
                   />
-                  credits a minute
-                </label>
-                <button
-                  role="switch"
-                  aria-checked={c.callable}
-                  aria-label={`Calls to ${c.name}`}
-                  disabled={saving === c.id}
-                  onClick={() => toggle(c)}
-                  className="flex items-center gap-3 text-sm font-semibold"
-                >
-                  <span className="w-20 text-right text-ink-2">{c.callable ? "Calling" : "Off"}</span>
-                  <span
-                    className={`relative h-[30px] w-[50px] rounded-full transition-colors ${c.callable ? "bg-soil" : "bg-silver-500"}`}
-                  >
-                    <span
-                      className={`seg-on absolute left-0 top-[3px] h-6 w-6 rounded-full transition-transform duration-200 ${
-                        c.callable ? "translate-x-[23px]" : "translate-x-[3px]"
-                      }`}
-                    />
-                  </span>
-                </button>
+                  <CountryControl
+                    rate={c.credits_per_text}
+                    unit={c.text_channel === "whatsapp" ? "a WhatsApp" : "a text"}
+                    on={c.texting}
+                    onLabel={c.text_channel === "whatsapp" ? "WhatsApp" : "Texting"}
+                    what={`Text alerts to ${c.name}`}
+                    disabled={saving === c.id}
+                    onRate={(v) => setRate(c, "credits_per_text", v)}
+                    onToggle={() => toggle(c, "texting")}
+                  />
                 </div>
               </li>
             );
@@ -423,5 +421,51 @@ function BillingEditor({ settings, onSaved }: { settings: BillingSettings; onSav
         </div>
       </form>
     </section>
+  );
+}
+
+function CountryControl(props: {
+  rate: number;
+  unit: string;
+  on: boolean;
+  onLabel: string;
+  what: string;
+  disabled: boolean;
+  onRate: (value: number) => void;
+  onToggle: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-end gap-6">
+      <label className="flex items-center gap-2 text-sm text-ink-2">
+        <input
+          type="number"
+          min={1}
+          max={100}
+          defaultValue={props.rate}
+          disabled={props.disabled}
+          onBlur={(e) => props.onRate(Number(e.target.value))}
+          className="field w-20 py-1.5 text-right tabular-nums"
+          aria-label={`Credits ${props.unit}, ${props.what}`}
+        />
+        <span className="w-24">credits {props.unit}</span>
+      </label>
+      <button
+        role="switch"
+        aria-checked={props.on}
+        aria-label={props.what}
+        disabled={props.disabled}
+        onClick={props.onToggle}
+        className="flex items-center gap-3 text-sm font-semibold"
+      >
+        <span className="w-20 text-right text-ink-2">{props.on ? props.onLabel : "Off"}</span>
+        <span className={`relative h-[30px] w-[50px] rounded-full transition-colors ${props.on ? "bg-soil" : "bg-silver-500"}`}>
+          <span
+            className={`seg-on absolute left-0 top-[3px] h-6 w-6 rounded-full transition-transform duration-200 ${
+              props.on ? "translate-x-[23px]" : "translate-x-[3px]"
+            }`}
+          />
+        </span>
+      </button>
+    </div>
   );
 }

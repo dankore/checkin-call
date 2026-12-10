@@ -19,6 +19,7 @@ const KIND_TEXT: Record<CreditEntry["kind"], string> = {
   trial: "Free trial",
   admin: "From CheckIn Call",
   call: "Answered call",
+  text: "Text alert",
   purchase: "Bought credits",
   refund: "Refund",
   dispute: "Card dispute",
