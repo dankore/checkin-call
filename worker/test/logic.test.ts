@@ -34,8 +34,8 @@ test("spoken replies stay short and never ask a question", () => {
 });
 
 test("phone numbers per country", () => {
-  assert.equal(normalizePhone("(319) 296-5799"), "+13192965799");
-  assert.equal(normalizePhone("1 319 296 5799"), "+13192965799");
+  assert.equal(normalizePhone("(319) 555-0142"), "+13195550142");
+  assert.equal(normalizePhone("1 319 555 0142"), "+13195550142");
   assert.equal(normalizePhone("0803 123 4567", "NG"), "+2348031234567");
   assert.equal(normalizePhone("+234 803 123 4567"), "+2348031234567");
   assert.equal(normalizePhone("07700 900123", "GB"), "+447700900123");
@@ -45,7 +45,7 @@ test("phone numbers per country", () => {
 
 test("the goodbye names the local emergency number", () => {
   const person = (phone: string) => ({ phone }) as Parameters<typeof closing>[0];
-  assert.match(closing(person("+13192965799")), /nine one one, or nine eight eight/);
+  assert.match(closing(person("+13195550142")), /nine one one, or nine eight eight/);
   assert.match(closing(person("+2348031234567")), /call one one two\./);
   assert.match(closing(person("+447700900123")), /nine nine nine, or one one six/);
 });
