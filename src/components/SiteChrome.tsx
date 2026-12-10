@@ -42,6 +42,9 @@ function SiteNavWide() {
           <a href="#trust" className="hover:text-ink">
             Safety
           </a>
+          <a href="#pricing" className="hover:text-ink">
+            Pricing
+          </a>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <ModeSwitch className="hidden md:inline-flex" />

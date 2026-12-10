@@ -43,6 +43,19 @@ const TRUST = [
   ["Missed means retry", "No answer? It tries again, then tells you. Voicemail never counts as a check-in."],
 ];
 
+const PLANS = [
+  { name: "Free trial", price: "Free", credits: 10, calls: "About 3 calls", popular: false },
+  { name: "Starter", price: "$5", credits: 25, calls: "About 8 calls", popular: false },
+  { name: "Family", price: "$10", credits: 50, calls: "About 16 calls", popular: true },
+  { name: "Plenty", price: "$25", credits: 125, calls: "About 40 calls", popular: false },
+];
+
+const PRICING_FACTS = [
+  "One credit is one answered minute in the US, Canada and UK.",
+  "Missed, declined and failed calls are always free.",
+  "Credits never expire. Pay once, no subscription.",
+];
+
 export default function Home() {
   return (
     <div className="flex flex-1 flex-col">
@@ -63,13 +76,13 @@ export default function Home() {
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link href="/signup" className="btn-primary min-h-12 px-7 text-[1.0625rem]">
-                  Try 3 calls free
+                  Try free
                 </Link>
                 <a href="#how" className="btn-quiet">
                   See how it works
                 </a>
               </div>
-              <p className="mt-4 text-[0.9375rem] text-muted">No card needed. Then $5 for 25 minutes of calls.</p>
+              <p className="mt-4 text-[0.9375rem] text-muted">Your first 3 calls are free. No card needed.</p>
             </Reveal>
 
             <Montage className="order-first pb-6 sm:pb-10 lg:order-none" />
@@ -169,13 +182,52 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Pricing */}
+        <section id="pricing" className="shell scroll-mt-16 py-24 sm:py-36">
+          <Reveal className="max-w-2xl">
+            <h2 className="text-section">Pay only when they answer.</h2>
+            <p className="text-lead mt-5 text-ink-2">Start with free calls. Top up when you need more. No subscription.</p>
+          </Reveal>
+          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {PLANS.map((plan, i) => (
+              <Reveal key={plan.name} delay={i * 0.08}>
+                <div className={`card flex h-full flex-col p-7 ${plan.popular ? "ring-2 ring-[var(--sig-rule-strong)]" : ""}`}>
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-lg font-semibold">{plan.name}</h3>
+                    {plan.popular && <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold">Most popular</span>}
+                  </div>
+                  <p className="mt-4 font-display text-5xl font-medium tabular-nums">{plan.price}</p>
+                  <p className="mt-2 text-ink-2">{plan.credits} credits</p>
+                  <p className="text-sm text-muted">{plan.calls}</p>
+                  <Link
+                    href="/signup"
+                    className={`${plan.price === "Free" || plan.popular ? "btn-primary" : "btn-ghost"} mt-7 w-full`}
+                  >
+                    {plan.price === "Free" ? "Try free" : "Get started"}
+                  </Link>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <ul className="mt-10 grid gap-4 text-ink-2 sm:grid-cols-3">
+            {PRICING_FACTS.map((fact) => (
+              <li key={fact} className="flex gap-3">
+                <svg viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="m5 12.5 4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* Close */}
         <section className="shell py-24 text-center sm:py-36">
           <Reveal>
             <h2 className="text-section mx-auto max-w-3xl">Who would you like to hear from tomorrow morning?</h2>
             <p className="text-lead mx-auto mt-5 max-w-xl text-ink-2">Set up the first check-in tonight.</p>
             <Link href="/signup" className="btn-primary mt-10 min-h-12 px-8 text-[1.0625rem]">
-              Try 3 calls free
+              Try free
             </Link>
             <p className="mt-4 text-[0.9375rem] text-muted">No card needed. Missed calls are always free.</p>
           </Reveal>

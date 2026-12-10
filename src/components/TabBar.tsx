@@ -59,6 +59,7 @@ const ICONS = {
   steps: "M5 6h14M5 12h14M5 18h9",
   lock: "M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z",
   start: "M5 12h13M13 6l6 6-6 6",
+  tag: "M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1a1 1 0 0 1 .7.3l7.4 7.4a1 1 0 0 1 0 1.4l-8.1 8.1a1 1 0 0 1-1.4 0l-7.4-7.4a1 1 0 0 1-.3-.7M8 8h.01",
 } as const;
 
 function Icon({ name, solid }: { name: keyof typeof ICONS; solid: boolean }) {

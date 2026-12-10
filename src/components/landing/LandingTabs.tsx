@@ -5,9 +5,9 @@ import { TabBar } from "../TabBar";
 
 const SECTIONS = [
   { id: "top", label: "Home", icon: "home" },
-  { id: "moments", label: "Who", icon: "heart" },
   { id: "how", label: "How", icon: "steps" },
   { id: "trust", label: "Safety", icon: "lock" },
+  { id: "pricing", label: "Pricing", icon: "tag" },
 ] as const;
 
 /** Phone tab bar for the landing page: jumps between sections and lights up the one in view. */
