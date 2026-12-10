@@ -28,8 +28,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/((?!_next/static|photos|icons|brand|screenshots).*)",
+        source: "/((?!_next/static|photos|icons|brand|screenshots|sw\\.js).*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=0, s-maxage=3600, must-revalidate" }],
+      },
+      {
+        // Browsers must always see the newest service worker, or an old one keeps serving old pages.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, max-age=0, must-revalidate" }],
       },
       {
         source: "/:path*",
