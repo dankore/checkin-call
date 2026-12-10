@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useShell } from "@/components/AppShell";
 import { Notice, SettingsGroup, SettingsPage } from "@/components/Settings";
+import { track } from "@/lib/analytics";
 import { backend, friendlyError, rememberUser } from "@/lib/backend";
 
 export default function DeleteAccount() {
@@ -25,6 +26,7 @@ export default function DeleteAccount() {
       setBusy(false);
       return setError(friendlyError(result.error));
     }
+    track("Account deleted");
     await backend().auth.revokeSessions();
     rememberUser(null);
     router.replace("/?deleted=1");

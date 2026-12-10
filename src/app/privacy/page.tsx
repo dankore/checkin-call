@@ -52,6 +52,11 @@ export default function Privacy() {
           it. When you buy credits, Stripe takes the payment: your card details go to Stripe and never reach us. We
           receive only the amount, your email, and a payment reference.
         </p>
+        <p>
+          To learn which pages and features help people, we count visits and actions (like “check-in created” or
+          “call completed”) with Umami, an analytics tool we run ourselves at analytics.dankore.com. It sets no
+          cookies, and it never receives names, emails, phone numbers, or what anyone said on a call.
+        </p>
       </Section>
 
       <Section title="Who can see it">

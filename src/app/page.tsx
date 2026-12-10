@@ -75,10 +75,15 @@ export default function Home() {
                 they are.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-4">
-                <Link href="/signup" className="btn-primary min-h-12 px-7 text-[1.0625rem]">
+                <Link
+                  href="/signup"
+                  className="btn-primary min-h-12 px-7 text-[1.0625rem]"
+                  data-umami-event="Try free clicked"
+                  data-umami-event-where="hero"
+                >
                   Try free
                 </Link>
-                <a href="#how" className="btn-quiet">
+                <a href="#how" className="btn-quiet" data-umami-event="See how it works clicked">
                   See how it works
                 </a>
               </div>
@@ -202,6 +207,9 @@ export default function Home() {
                   <Link
                     href="/signup"
                     className={`${plan.price === "Free" || plan.popular ? "btn-primary" : "btn-ghost"} mt-7 w-full`}
+                    data-umami-event="Try free clicked"
+                    data-umami-event-where="pricing"
+                    data-umami-event-plan={plan.name}
                   >
                     {plan.price === "Free" ? "Try free" : "Get started"}
                   </Link>
@@ -226,7 +234,12 @@ export default function Home() {
           <Reveal>
             <h2 className="text-section mx-auto max-w-3xl">Who would you like to hear from tomorrow morning?</h2>
             <p className="text-lead mx-auto mt-5 max-w-xl text-ink-2">Set up the first check-in tonight.</p>
-            <Link href="/signup" className="btn-primary mt-10 min-h-12 px-8 text-[1.0625rem]">
+            <Link
+              href="/signup"
+              className="btn-primary mt-10 min-h-12 px-8 text-[1.0625rem]"
+              data-umami-event="Try free clicked"
+              data-umami-event-where="closing"
+            >
               Try free
             </Link>
             <p className="mt-4 text-[0.9375rem] text-muted">No card needed. Missed calls are always free.</p>

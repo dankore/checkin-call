@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 import { backend, friendlyError } from "@/lib/backend";
 import { COUNTRIES, country as findCountry, countryForPhone, type CountryId } from "@/lib/countries";
 import { localPhone, normalizePhone } from "@/lib/phone";
@@ -140,6 +141,13 @@ export function PersonForm({ person }: { person?: Person }) {
       : await backend().from("people").insert(row).select("id").single();
     setBusy(false);
     if (result.error) return setError(friendlyError(result.error));
+    track(person ? "Check-in edited" : "Check-in created", {
+      template: draft.template,
+      country: target.id,
+      questions: questions.length,
+      days: draft.days.length,
+      voice: draft.voice,
+    });
     router.push(`/app/p/${(result.data as { id: string }).id}`);
   }
 

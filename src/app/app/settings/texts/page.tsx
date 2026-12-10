@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useShell } from "@/components/AppShell";
 import { Notice, SettingsPage } from "@/components/Settings";
+import { track } from "@/lib/analytics";
 import { backend, friendlyError } from "@/lib/backend";
 import { COUNTRIES, country as findCountry, countryForPhone, type CountryId } from "@/lib/countries";
 import { creditsText } from "@/lib/format";
@@ -59,6 +60,7 @@ export default function TextSettingsPage() {
     const { error: e2 } = await backend().rpc("start_text_verification", { phone: e164 });
     setBusy(false);
     if (e2) return setError(friendlyError(e2));
+    track("Text code sent", { country: target.id });
     setChanging(false);
     setPhone("");
     setCode("");
@@ -73,6 +75,7 @@ export default function TextSettingsPage() {
     setBusy(false);
     if (e2) return setError(friendlyError(e2));
     if (!data) return setError("That code isn't right or has expired. Check the text, or send a new code.");
+    track("Text alerts confirmed");
     setCode("");
     await load();
     refreshCredits();
@@ -85,6 +88,7 @@ export default function TextSettingsPage() {
     const { error: e2 } = await backend().rpc("set_text_mode", { mode });
     setBusy(false);
     if (e2) return setError(friendlyError(e2));
+    track("Text alerts mode", { mode });
     setSaved({ ...saved, mode, opted_out_at: null });
   }
 
@@ -94,6 +98,7 @@ export default function TextSettingsPage() {
     const { error: e2 } = await backend().rpc("remove_text_phone");
     setBusy(false);
     if (e2) return setError(friendlyError(e2));
+    track("Text alerts removed");
     setChanging(false);
     await load();
   }

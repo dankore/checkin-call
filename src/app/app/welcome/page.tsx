@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NameForm } from "@/components/NameForm";
+import { track } from "@/lib/analytics";
 
 const NEXT = [
   ["Add someone", "Their name, number, and the days and time to call."],
@@ -24,9 +25,13 @@ export default function WelcomePage() {
             We use it in your emails and to fill in who the calls are from. You can change it any time.
           </p>
         </div>
-        <NameForm submitLabel="Continue" onSaved={() => router.replace("/app")}>
+        <NameForm submitLabel="Continue" onSaved={() => {
+            track("Welcome finished", { name: true });
+            router.replace("/app");
+          }}
+        >
           <p className="text-center text-sm">
-            <Link href="/app" className="btn-quiet">
+            <Link href="/app" className="btn-quiet" data-umami-event="Welcome finished" data-umami-event-name="false">
               Skip for now
             </Link>
           </p>

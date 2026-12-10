@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { trackServer } from "./analytics.ts";
 import { db } from "./db.ts";
 
 type Pack = { id: string; credits: number; price_cents: number; link_id: string | null };
@@ -86,6 +87,12 @@ async function apply(action: BillingAction): Promise<string> {
       intent: action.intent,
     });
     if (error) throw new Error(`record_payment: ${error.message}`);
+    await trackServer("Payment received", {
+      credits: action.credits,
+      revenue: action.amountCents / 100,
+      currency: "USD",
+      matched: Boolean(owner),
+    });
     return String(data);
   }
   const { data, error } = await db().rpc("record_reversal", {
@@ -95,6 +102,7 @@ async function apply(action: BillingAction): Promise<string> {
     refunded_cents: action.refundedCents,
   });
   if (error) throw new Error(`record_reversal: ${error.message}`);
+  await trackServer("Payment reversed", { refunded: action.refundedCents / 100, currency: "USD" });
   return `took back ${data}`;
 }
 

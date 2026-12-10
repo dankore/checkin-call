@@ -2,6 +2,7 @@ import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { countryForPhone } from "../../src/lib/countries.ts";
 import type { Person } from "../../src/lib/types.ts";
 import { acknowledge } from "./ack.ts";
+import { trackServer } from "./analytics.ts";
 import { chargeCall } from "./credits.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
 import { env } from "./env.ts";
@@ -130,6 +131,8 @@ export async function handleFlowStep(event: FlowEvent): Promise<Step> {
   if (stage === "consent" || stage === "gate") {
     if (stage === "consent" && input === "2") {
       await db().from("people").update({ consent_status: "declined", active: false }).eq("id", person.id);
+      // Not awaited: the caller is on the line.
+      void trackServer("Consent declined", { template: person.template });
       const call = await moveCall(callId, ["in_progress"], { status: "declined", ended_at: new Date().toISOString() });
       if (call) {
         await raiseAlert(
@@ -148,6 +151,7 @@ export async function handleFlowStep(event: FlowEvent): Promise<Step> {
           .from("people")
           .update({ consent_status: "granted", consent_at: new Date().toISOString() })
           .eq("id", person.id);
+        void trackServer("Consent given", { template: person.template });
       }
       return ask(person, 0);
     }

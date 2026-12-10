@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CallBadge, ConsentBadge } from "@/components/Badges";
 import { useShell } from "@/components/AppShell";
 import { MoodChart } from "@/components/MoodChart";
+import { track } from "@/lib/analytics";
 import { backend, friendlyError } from "@/lib/backend";
 import { LIVE_STATUSES, MOOD_TEXT, stamp, when } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
@@ -61,6 +62,7 @@ export default function PersonPage() {
       .insert({ person_id: person!.id, status: "queued", reason: "manual" });
     setBusy(false);
     if (error) return setMessage(friendlyError(error));
+    track("Call now", { template: person!.template, first: person!.consent_status !== "granted" });
     setMessage("Calling within a minute. Keep this page open to watch it happen.");
     load();
   }
@@ -70,6 +72,7 @@ export default function PersonPage() {
     const { error } = await backend().from("people").update({ active: !person!.active }).eq("id", person!.id);
     setBusy(false);
     if (error) return setMessage(friendlyError(error));
+    track(person!.active ? "Check-in paused" : "Check-in resumed");
     load();
   }
 
@@ -79,6 +82,7 @@ export default function PersonPage() {
     const { error } = await backend().from("people").delete().eq("id", person!.id);
     setBusy(false);
     if (error) return setMessage(friendlyError(error));
+    track("Check-in deleted", { calls: calls.length });
     router.replace("/app");
   }
 

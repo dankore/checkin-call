@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useUser } from "@/components/AppShell";
+import { GOOGLE_PENDING, track } from "@/lib/analytics";
 import { homeFor } from "@/lib/backend";
 
 /** Where sign-in lands: sends admins to the admin workspace and everyone else to their check-ins. */
@@ -12,7 +13,13 @@ export default function StartPage() {
 
   useEffect(() => {
     let alive = true;
-    homeFor(user).then((home) => alive && router.replace(home));
+    homeFor(user).then((home) => {
+      if (sessionStorage.getItem(GOOGLE_PENDING)) {
+        sessionStorage.removeItem(GOOGLE_PENDING);
+        track(home === "/app/welcome" ? "Account created" : "Signed in", { method: "google" });
+      }
+      if (alive) router.replace(home);
+    });
     return () => {
       alive = false;
     };

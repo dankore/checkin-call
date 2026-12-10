@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GOOGLE_PENDING, track } from "@/lib/analytics";
 import { backend, friendlyError, homeFor, rememberUser, type SessionUser, useSession } from "@/lib/backend";
 import { Drift } from "./landing/Reveal";
 import { Logo } from "./Logo";
@@ -41,6 +42,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       return false;
     }
     setWait(RESEND_AFTER);
+    track("Code sent", { page: mode });
     return true;
   }
 
@@ -62,12 +64,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setCode("");
       setError(friendlyError(result.error));
       codeRef.current?.focus();
+      track("Code rejected");
       return;
     }
     const { data } = await backend().auth.getSession();
     const signedIn = (data.session?.user as SessionUser | undefined) ?? null;
     rememberUser(signedIn);
-    router.replace(signedIn ? await homeFor(signedIn) : "/app/welcome");
+    const home = signedIn ? await homeFor(signedIn) : "/app/welcome";
+    track(home === "/app/welcome" ? "Account created" : "Signed in", { method: "email" });
+    router.replace(home);
   }
 
   async function google() {
@@ -82,6 +87,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setError(friendlyError(result.error));
       return;
     }
+    track("Google sign-in started", { page: mode });
+    sessionStorage.setItem(GOOGLE_PENDING, "1");
     window.location.assign(result.data.url);
   }
 

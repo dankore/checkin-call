@@ -31,7 +31,7 @@ export function NavAccount({ compact = false }: { compact?: boolean }) {
       <Link href="/login" className="btn-quiet hidden px-2 sm:inline-flex">
         Sign in
       </Link>
-      <Link href="/signup" className="btn-primary">
+      <Link href="/signup" className="btn-primary" data-umami-event="Try free clicked" data-umami-event-where="header">
         Try free
       </Link>
     </>

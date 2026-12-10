@@ -1,6 +1,7 @@
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
 import type { Answer, Call, Person } from "../../src/lib/types.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
+import { trackServer } from "./analytics.ts";
 import { env } from "./env.ts";
 import { raiseAlert, sendSummary } from "./notify.ts";
 import { safetyFlags } from "./safety.ts";
@@ -106,6 +107,15 @@ export async function processCall(callId: string) {
 
     const done = await moveCall(callId, ["processing"], { status: "completed", ...result });
     if (!done) return;
+    await trackServer("Call completed", {
+      template: person.template,
+      reason: claimed.reason,
+      concern: result.concern,
+      mood: result.mood,
+      answered: answers.filter((a) => a.transcript).length,
+      questions: answers.length,
+      safety_word: safety.length > 0,
+    });
     await sendSummary(person, done).catch((e) => console.error("summary email failed", e));
     if (result.concern !== "none") {
       await raiseAlert(

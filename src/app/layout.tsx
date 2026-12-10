@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { EB_Garamond, Onest } from "next/font/google";
 import { MarkDefs } from "@/components/Logo";
+import { UMAMI_BEFORE_SEND, UMAMI_SRC, UMAMI_WEBSITE_ID } from "@/lib/analytics";
 import { PwaRegister } from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -36,6 +37,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" suppressHydrationWarning className={`${onest.variable} ${garamond.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: UMAMI_BEFORE_SEND }} />
+        <script
+          defer
+          src={UMAMI_SRC}
+          data-website-id={UMAMI_WEBSITE_ID}
+          data-domains="checkin.dankore.com"
+          data-before-send="umamiBeforeSend"
+        />
       </head>
       <body className="flex min-h-full flex-col font-sans">
         <MarkDefs />

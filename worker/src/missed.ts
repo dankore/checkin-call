@@ -1,9 +1,11 @@
 import type { Call, Person } from "../../src/lib/types.ts";
 import { db } from "./db.ts";
+import { trackServer } from "./analytics.ts";
 import { raiseAlert } from "./notify.ts";
 
 /** After a call ends as no_answer: queue a retry, or tell the owner when retries are used up. */
 export async function handleMissed(call: Call, person: Person) {
+  await trackServer("Call not answered", { reason: call.reason, attempt: call.attempt });
   if (call.reason === "manual") return;
   if (call.attempt <= person.max_retries) {
     const at = new Date(Date.now() + person.retry_minutes * 60_000).toISOString();

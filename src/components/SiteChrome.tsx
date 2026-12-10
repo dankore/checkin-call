@@ -75,7 +75,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-6 text-sm font-semibold">
-          <Link href="/signup" className="hover:underline">
+          <Link href="/signup" className="hover:underline" data-umami-event="Try free clicked" data-umami-event-where="footer">
             Try free
           </Link>
           <Link href="/login" className="hover:underline">

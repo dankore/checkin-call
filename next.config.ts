@@ -47,11 +47,12 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+              "script-src 'self' 'unsafe-inline' https://analytics.dankore.com" +
+                (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: https://lh3.googleusercontent.com",
               "font-src 'self'",
-              `connect-src 'self' ${backendOrigin}`.trim(),
+              `connect-src 'self' https://analytics.dankore.com ${backendOrigin}`.trim(),
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",

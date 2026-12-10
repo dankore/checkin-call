@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 
 type State = "loading" | "installed" | "ready" | "ios" | "other";
 
@@ -32,8 +33,10 @@ export function InstallApp() {
   async function install() {
     const prompt = window.__installPrompt;
     if (!prompt) return;
+    track("Install prompt opened");
     await prompt.prompt();
-    await prompt.userChoice;
+    const choice = await prompt.userChoice;
+    track("Install prompt answered", { outcome: choice.outcome });
     window.__installPrompt = null;
     setState(detect());
   }

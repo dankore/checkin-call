@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { useShell } from "@/components/AppShell";
 import { Notice, SettingsPage } from "@/components/Settings";
+import { track } from "@/lib/analytics";
 import { callsLeft, creditsText, dollars, stamp } from "@/lib/format";
 import type { CreditEntry, CreditPack } from "@/lib/types";
 
@@ -41,6 +42,11 @@ function Credits() {
         (h) => h.kind === "purchase" && Date.now() - new Date(h.created_at).getTime() < 15 * 60_000,
       );
       if (purchases.length > 0) {
+        const pack = now.settings.packs.find((p) => p.credits === purchases[0].delta);
+        track("Credits purchased", {
+          credits: purchases[0].delta,
+          ...(pack ? { revenue: pack.price_cents / 100, currency: "USD" } : {}),
+        });
         setWaiting("added");
         clearInterval(timer);
       } else if (tries >= 20) {
@@ -116,7 +122,13 @@ function Credits() {
                   <p className="text-sm text-muted">credits, about {callsLeft(pack.credits)} calls</p>
                   <p className="mt-4 text-lg font-semibold">{dollars(pack.price_cents)}</p>
                   {url ? (
-                    <a href={url} className={`${i === 1 ? "btn-primary" : "btn-ghost"} mt-4 w-full`}>
+                    <a
+                      href={url}
+                      className={`${i === 1 ? "btn-primary" : "btn-ghost"} mt-4 w-full`}
+                      data-umami-event="Buy credits clicked"
+                      data-umami-event-credits={pack.credits}
+                      data-umami-event-balance={balance}
+                    >
                       Buy
                     </a>
                   ) : (
