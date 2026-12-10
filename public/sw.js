@@ -1,7 +1,7 @@
 // CheckIn Call service worker: installable app, fast repeat visits, a friendly page when offline.
 // Pages are network-first (check-ins change often); hashed build files and images are cache-first.
 // Requests to the backend (another origin) are never touched.
-const VERSION = "v2";
+const VERSION = "v3";
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
 const OFFLINE = "/offline";
