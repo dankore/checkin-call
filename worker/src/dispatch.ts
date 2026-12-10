@@ -14,13 +14,17 @@ const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString(
 
 /** Runs every minute: plan scheduled calls, clean up stuck ones, dial what's due, then account housekeeping. */
 export async function tick() {
-  await planScheduled();
-  await sweepStuck();
-  await dialDue();
-  await chargeUncharged();
-  await removeDeletedAccounts();
-  await syncAccounts();
-  await grantMissingTrials();
+  const steps = [planScheduled, sweepStuck, dialDue, chargeUncharged, removeDeletedAccounts, syncAccounts, grantMissingTrials];
+  const failed: unknown[] = [];
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (e) {
+      console.error(`${step.name} failed`, e);
+      failed.push(e);
+    }
+  }
+  if (failed.length) throw failed[0];
 }
 
 async function planScheduled() {
@@ -35,7 +39,13 @@ async function planScheduled() {
   if (error) throw new Error(`planScheduled: ${error.message}`);
 
   for (const person of data as Person[]) {
-    const upcoming = nextCallAt(person.days, person.call_time.slice(0, 5), person.timezone, now);
+    let upcoming: Date | null;
+    try {
+      upcoming = nextCallAt(person.days, person.call_time.slice(0, 5), person.timezone, now);
+    } catch (e) {
+      console.error(`planScheduled: person ${person.id}`, e);
+      continue;
+    }
     const due = person.next_call_at !== null;
     // Claim the slot: only one tick may move next_call_at forward and queue the call.
     let claim = db().from("people").update({ next_call_at: upcoming?.toISOString() ?? null }).eq("id", person.id);

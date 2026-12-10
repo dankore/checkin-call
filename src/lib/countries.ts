@@ -21,7 +21,9 @@ export const COUNTRIES: Country[] = [
     id: "US",
     name: "United States or Canada",
     dial: "+1",
-    national: /^[2-9]\d{9}$/,
+    // Not the Caribbean area codes that share +1, or 900/976 premium lines.
+    national:
+      /^(?!(242|246|264|268|284|345|441|473|649|658|664|721|758|767|784|809|829|849|868|869|876|900|976))[2-9]\d{2}[2-9]\d{6}$/,
     example: "(319) 555-0123",
     emergency: { number: "911", spoken: "nine one one" },
     crisis: { number: "988", spoken: "nine eight eight", name: "988 Suicide & Crisis Lifeline" },
@@ -31,7 +33,8 @@ export const COUNTRIES: Country[] = [
     id: "GB",
     name: "United Kingdom",
     dial: "+44",
-    national: /^[1-9]\d{8,9}$/,
+    // Landlines, 03 and mobiles; not 09 premium, 08 revenue share or 070 personal numbers.
+    national: /^(1\d{8,9}|[23]\d{9}|7[1-57-9]\d{8})$/,
     example: "07700 900123",
     emergency: { number: "999", spoken: "nine nine nine" },
     crisis: { number: "116 123", spoken: "one one six, one two three", name: "Samaritans" },

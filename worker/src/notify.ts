@@ -49,6 +49,7 @@ export async function raiseAlert(
   level: Alert["level"],
   title: string,
   body: string,
+  to: string[] = person.alert_emails,
 ) {
   const { data, error } = await db()
     .from("alerts")
@@ -56,8 +57,9 @@ export async function raiseAlert(
     .select()
     .single();
   if (error) throw new Error(`raiseAlert: ${error.message}`);
+  if (!to.length) return;
   try {
-    await send(person.alert_emails, title, [body], personLink(person), level === "urgent" ? "urgent" : "normal");
+    await send(to, title, [body], personLink(person), level === "urgent" ? "urgent" : "normal");
     await db().from("alerts").update({ emailed_at: new Date().toISOString() }).eq("id", (data as Alert).id);
   } catch (e) {
     console.error("alert email failed", e);

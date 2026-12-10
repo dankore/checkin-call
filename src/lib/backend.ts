@@ -109,10 +109,23 @@ const FRIENDLY: Record<string, string> = {
   "42501": "You don't have permission to do that.",
 };
 
+const CHECKS: Record<string, string> = {
+  people_name_check: "Use a plain name, up to 60 characters, without links or email addresses.",
+  people_from_name_check: "Use a plain name, up to 60 characters, without links or email addresses.",
+  people_questions_check: "Each question needs 1 to 200 characters, without links.",
+  people_alert_emails_check: "Add 1 to 3 different, valid email addresses for alerts.",
+  people_timezone_check: "Pick a time zone from the list.",
+  people_phone_check: "We can't call that number. Premium-rate, personal and Caribbean numbers aren't supported.",
+};
+
 export function friendlyError(error: { code?: string; message?: string } | null | undefined): string {
   if (!error) return "";
   if (error.message?.includes("100 people")) return "An account can have up to 100 people.";
   if (error.message?.includes("20 test calls")) return "That's 20 Call now calls today. Scheduled calls still go out as planned.";
+  if (error.message?.includes("call to this person is in progress"))
+    return "A call to this person is happening now. Try again when it ends.";
+  const check = error.message?.match(/check constraint "(people_\w+_check)"/)?.[1];
+  if (check && CHECKS[check]) return CHECKS[check];
   if (error.code && FRIENDLY[error.code]) return FRIENDLY[error.code];
   return "Something went wrong. Please try again.";
 }
