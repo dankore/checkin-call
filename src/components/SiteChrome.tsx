@@ -73,7 +73,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center gap-6 text-sm font-semibold">
           <Link href="/signup" className="hover:underline">
-            Get started
+            Try free
           </Link>
           <Link href="/login" className="hover:underline">
             Sign in

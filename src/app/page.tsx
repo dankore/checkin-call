@@ -58,19 +58,18 @@ export default function Home() {
               <p className="text-sm font-semibold text-gold-text">Peace of mind, on a schedule</p>
               <h1 className="text-display mt-5">Hear from the people you love. Every day.</h1>
               <p className="text-lead mt-7 max-w-xl text-ink-2">
-                CheckIn Call phones the people you worry about, on the days you choose: a parent who lives alone, a
-                student far from home, a friend after surgery, someone on the night shift. They just talk. A minute
-                later you know how they are.
+                We phone the people you worry about, on the days you choose. They talk. A minute later, you know how
+                they are.
               </p>
               <div className="mt-9 flex flex-wrap items-center gap-4">
                 <Link href="/signup" className="btn-primary min-h-12 px-7 text-[1.0625rem]">
-                  Set up a check-in
+                  Try 3 calls free
                 </Link>
                 <a href="#how" className="btn-quiet">
                   See how it works
                 </a>
               </div>
-              <p className="mt-6 text-[0.9375rem] text-muted">Start free: your first 3 calls are on us, no card needed. US, Canada and UK numbers.</p>
+              <p className="mt-4 text-[0.9375rem] text-muted">No card needed. Then $5 for 25 minutes of calls.</p>
             </Reveal>
 
             <Montage className="order-first pb-6 sm:pb-10 lg:order-none" />
@@ -175,13 +174,10 @@ export default function Home() {
           <Reveal>
             <h2 className="text-section mx-auto max-w-3xl">Who would you like to hear from tomorrow morning?</h2>
             <p className="text-lead mx-auto mt-5 max-w-xl text-ink-2">Set up the first check-in tonight.</p>
-            <p className="mx-auto mt-4 max-w-xl text-[0.9375rem] text-muted">
-              Your first 3 calls are free. After that, pay only for answered calls: 25 minutes of calls for $5. Missed
-              calls cost nothing, and credits never expire.
-            </p>
             <Link href="/signup" className="btn-primary mt-10 min-h-12 px-8 text-[1.0625rem]">
-              Start free, 3 calls on us
+              Try 3 calls free
             </Link>
+            <p className="mt-4 text-[0.9375rem] text-muted">No card needed. Missed calls are always free.</p>
           </Reveal>
         </section>
       </main>

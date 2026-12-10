@@ -98,9 +98,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {step === "email" ? (
           <form onSubmit={submitEmail} className="card mt-8 w-full max-w-sm space-y-5 p-8">
             <div>
-              <h1 className="font-display text-3xl font-medium">{signup ? "Get started" : "Welcome back"}</h1>
+              <h1 className="font-display text-3xl font-medium">{signup ? "Start your free trial" : "Welcome back"}</h1>
               <p className="mt-1 text-sm text-muted">
-                Enter your email and we’ll send you a code. No password to remember.
+                {signup ? "3 calls free, no card needed. " : ""}Enter your email and we’ll send you a code.
               </p>
             </div>
             <div>

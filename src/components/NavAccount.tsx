@@ -32,7 +32,7 @@ export function NavAccount({ compact = false }: { compact?: boolean }) {
         Sign in
       </Link>
       <Link href="/signup" className="btn-primary">
-        Get started
+        Try free
       </Link>
     </>
   );
