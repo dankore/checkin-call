@@ -1,6 +1,6 @@
 # I Built a Phone Call That Checks on the People You Love
 
-*Draft for the AWS Builder Center "Amplify Your Ideas" submission. Tag: #commercial-potential.*
+*AWS Builder Center "Amplify Your Ideas" submission. Tag: #commercial-potential.*
 
 The people we worry about most are the people least likely to open an app.
 
@@ -15,7 +15,8 @@ So I stopped trying to build another app. I built a phone call.
 
 CheckIn Call places scheduled check-in calls to anyone you care about. You choose who to call, which days, what
 time, and what to ask. Their phone rings. A friendly voice says who set up the call and asks them to press 1. Then
-it asks your questions, one at a time, and they just talk.
+it asks your questions, one at a time, and they just talk. After each answer it replies like a person would
+("Five hours, got it. Thanks for telling me.") and moves on.
 
 A minute after they hang up, you get an email: how they sound, what they said, and anything that needs you. If
 they mention a fall, chest pain, trouble breathing, or hurting themselves, you get an urgent alert right away. If
@@ -40,8 +41,9 @@ usually miss a crisis because they didn't care. They miss it because the change 
 
 The web app is Next.js 16 on **AWS Amplify Gen 3**: hosting, sign-in, and a managed Postgres database with row
 level security on every table. A person you add is only ever visible to your account. The database itself enforces
-the limits: five people per account, five test calls a day, US, Canada and UK numbers, and nobody can fake
-consent from the browser.
+the limits: five people per account, five test calls a day, only the countries we call, and nobody can fake
+consent from the browser. You can sign in with an email code, Google, or a password, and the site installs on
+a phone like an app.
 
 The phone side is one Lambda function. Every minute, Amazon EventBridge wakes it. It finds who is due, and it
 places the call through **Amazon Connect**. The Connect flow is deliberately tiny. At every turn it asks the
@@ -49,10 +51,29 @@ Lambda, "what now?" The Lambda answers: play the consent message, wait for a key
 goodbye. Each spoken answer goes through **Amazon Lex**, which turns it into text during the call. No audio is ever
 stored. Only the words.
 
+My first test calls felt like a robot reading a form: answer, silence, next question. So after every answer a
+tiny **Bedrock** model (Nova Micro) writes one short, warm reply, and the call speaks it before the next
+question. It costs a fraction of a cent and it is the difference between a survey and a conversation. If the
+model is slow, the call says a plain "thank you" instead, so nobody waits on hold.
+
 When the call ends, **Amazon Bedrock** (Nova 2 Lite) reads the answers and the last ten summaries and writes the
 report: two sentences, a mood from 1 to 5, an energy level, and a concern level. A plain safety-word check runs on
 top of the model. If someone says "I fell," the call is urgent no matter what the model thinks. **Amazon SES**
-sends the email.
+sends the email. Text alerts through **AWS End User Messaging** are built too, switched on country by country
+once the sending number is approved, with WhatsApp for Nigeria, where most families already live on it.
+
+## Making it a business
+
+A hackathon demo can stop at the call. A product has to pay for the next one. CheckIn Call runs on credits:
+every new account with a verified email gets 10 free, enough for about three calls. After that, families buy
+packs of 25, 50 or 125 credits through Stripe. One credit pays for one answered minute. A call nobody picks up
+costs nothing.
+
+Every credit lives in a ledger in Postgres: the trial, each purchase, each call, each refund. A balance is just
+the sum of its rows, so any number on the screen can be traced back to what caused it. The same database
+blocks the obvious tricks: one free trial per email, no premium-rate numbers, and no deleting a person halfway
+through a call to dodge the charge. An admin page shows every account, the usage, and the margin per minute,
+and it turns red if a price change drops the margin below 70%.
 
 ## The aha moment
 
@@ -86,16 +107,20 @@ Moving the count limits into triggers fixed it, and the policies became one line
 
 ## What it costs
 
-| Item | Cost |
+| Item | Cost to run |
 |---|---|
-| Amplify hosting and database | Free tier |
+| Amplify hosting, sign-in and database | Free tier |
 | Phone number | About $0.90 a month |
 | Call minutes (Connect) | About 3 cents a minute |
 | Lex speech to text | 0.4 cents per answer |
-| Bedrock summary | Well under a cent per call |
-| **One person, a 2-minute call every day** | **About $3 a month** |
+| Bedrock replies and summary | Well under a cent per call |
+| **All in, per answered minute** | **About 6 cents** |
 
-Three dollars a month to hear from your mother every morning. That is the case for CheckIn Call.
+A family that checks on one person with a 2-minute call every day uses about 60 credits a month, which is $12.
+Serving it costs about $4. That is a 70% margin on a product that runs on a free-tier web app and a single
+Lambda function.
+
+Twelve dollars a month to hear from your mother every morning. That is the case for CheckIn Call.
 
 The people you love have a phone. Call them. And when you can't, let CheckIn Call make the call for you.
 
