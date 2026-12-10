@@ -15,6 +15,7 @@ type AccountRow = {
   created_at: string | null;
   banned: boolean;
   admin: boolean;
+  credits: number;
   people: number;
   active_people: number;
   calls_30d: number;
@@ -27,6 +28,7 @@ const FILTERS = [
   { id: "using", label: "Calling someone" },
   { id: "idle", label: "Not set up" },
   { id: "urgent", label: "Urgent alerts" },
+  { id: "broke", label: "Out of credits" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
@@ -65,6 +67,7 @@ function Accounts() {
       if (filter === "using") return r.active_people > 0;
       if (filter === "idle") return r.people === 0;
       if (filter === "urgent") return r.urgent_30d > 0;
+      if (filter === "broke") return r.credits <= 0;
       return true;
     });
   }, [rows, query, filter]);
@@ -109,10 +112,10 @@ function Accounts() {
       )}
 
       <div className="card overflow-x-auto">
-        <table className="w-full min-w-[56rem] text-left text-sm">
+        <table className="w-full min-w-[62rem] text-left text-sm">
           <thead className="text-muted">
             <tr>
-              {["Account", "Joined", "People", "Calls, 30 days", "Last call", "Urgent, 30 days"].map((h) => (
+              {["Account", "Joined", "Credits", "People", "Calls, 30 days", "Last call", "Urgent, 30 days"].map((h) => (
                 <th key={h} className="px-5 py-3 font-semibold">
                   {h}
                 </th>
@@ -122,14 +125,14 @@ function Accounts() {
           <tbody className="divide-y divide-line">
             {rows === null && !error && (
               <tr>
-                <td colSpan={6} className="px-5 py-6 text-muted">
+                <td colSpan={7} className="px-5 py-6 text-muted">
                   Loading…
                 </td>
               </tr>
             )}
             {rows !== null && shown.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-6 text-muted">
+                <td colSpan={7} className="px-5 py-6 text-muted">
                   No accounts match.
                 </td>
               </tr>
@@ -152,6 +155,7 @@ function Accounts() {
                   </Link>
                 </td>
                 <td className="px-5 py-3 whitespace-nowrap">{r.created_at ? when(r.created_at) : ""}</td>
+                <td className={`px-5 py-3 tabular-nums ${r.credits <= 0 ? "font-semibold text-urgent" : ""}`}>{r.credits}</td>
                 <td className="px-5 py-3 tabular-nums">
                   {r.people}
                   {r.people > 0 && <span className="text-muted"> ({r.active_people} active)</span>}

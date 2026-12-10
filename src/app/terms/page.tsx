@@ -27,11 +27,25 @@ export default function Terms() {
         </p>
       </Section>
 
-      <Section title="Preview">
+      <Section title="Credits and payment">
         <p>
-          CheckIn Call is free while in preview, with limits: 5 people per account, 5 questions per check-in, and a
-          few test calls a day. Features and limits may change. If paid plans arrive, you will be asked before
-          anything is charged.
+          Calls are paid for with credits. One credit covers one answered minute to a US, Canada or UK number; other
+          countries use more credits a minute, as shown in the app. Minutes are rounded up, and a call stops at 5
+          minutes. Calls nobody answers, calls that are declined, and calls that fail on our side use no credits.
+        </p>
+        <p>
+          New accounts get free credits once, enough for about 3 calls. One free trial per person: a second account
+          with the same email address gets none. Bought credits never expire. You can schedule as many calls as you
+          like, but a call only goes out while you have credits; when they run out, calls pause and we email you.
+        </p>
+        <p>
+          Payments are one-time, in US dollars, handled by Stripe. We never charge you automatically. Unused credits
+          bought in the last 30 days can be refunded: email us. A refund or card dispute removes the credits it paid
+          for. Free credits have no cash value. Prices may change, but never for credits you already hold.
+        </p>
+        <p>
+          An account can have up to 100 people and up to 20 Call now calls a day, to keep the service safe for
+          everyone.
         </p>
       </Section>
 

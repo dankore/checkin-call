@@ -14,13 +14,14 @@ export default function DataSettings() {
     setBusy(true);
     setError("");
     const db = backend();
-    const [people, calls, alerts] = await Promise.all([
+    const [people, calls, alerts, credits] = await Promise.all([
       db.from("people").select("*").order("created_at"),
       db.from("calls").select("*").order("created_at"),
       db.from("alerts").select("*").order("created_at"),
+      db.rpc("my_credits"),
     ]);
     setBusy(false);
-    const failed = people.error ?? calls.error ?? alerts.error;
+    const failed = people.error ?? calls.error ?? alerts.error ?? credits.error;
     if (failed) return setError(friendlyError(failed));
 
     const file = {
@@ -29,6 +30,7 @@ export default function DataSettings() {
       people: people.data,
       calls: calls.data,
       alerts: alerts.data,
+      credits: credits.data,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
@@ -45,6 +47,7 @@ export default function DataSettings() {
           <li>Everyone you set up: names, numbers, schedules and questions</li>
           <li>Every call: when it rang, what was said, and the summary note</li>
           <li>Every alert we sent you</li>
+          <li>Your credit balance and history</li>
         </ul>
         <p className="text-sm text-muted">
           It downloads as one JSON file you can open in any text editor. We never keep call audio, so there is none to

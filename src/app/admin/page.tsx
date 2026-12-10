@@ -25,14 +25,35 @@ type Overview = {
   })[];
 };
 
-type CountryRow = { id: string; name: string; callable: boolean; updated_at: string };
+type CountryRow = { id: string; name: string; callable: boolean; credits_per_minute: number; updated_at: string };
+
+type BillingSettings = {
+  trial_credits: number;
+  cost_cents_per_minute: number;
+  credit_price_cents: number;
+  max_call_minutes: number;
+  updated_at: string;
+};
+
+type Billing = {
+  settings: BillingSettings;
+  sold: number;
+  revenue_cents: number;
+  reversed: number;
+  given: number;
+  used: number;
+  used_minutes: number;
+  outstanding: number;
+  unmatched: { id: number; stripe_ref: string; email: string | null; credits: number | null; amount_cents: number | null; reason: string; created_at: string }[];
+};
 
 const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
-const CENTS_PER_MINUTE = 3;
+const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 export default function AdminPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
+  const [billing, setBilling] = useState<Billing | null>(null);
   const [countries, setCountries] = useState<CountryRow[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
@@ -41,12 +62,14 @@ export default function AdminPage() {
     const admin = await backend().rpc("is_admin");
     if (admin.data !== true) return setAllowed(false);
     setAllowed(true);
-    const [o, c] = await Promise.all([
+    const [o, c, b] = await Promise.all([
       backend().rpc("admin_overview"),
-      backend().from("countries").select("id, name, callable, updated_at").order("id"),
+      backend().from("countries").select("id, name, callable, credits_per_minute, updated_at").order("id"),
+      backend().rpc("admin_billing"),
     ]);
-    if (o.error || c.error) return setError(friendlyError((o.error ?? c.error)!));
+    if (o.error || c.error || b.error) return setError(friendlyError((o.error ?? c.error ?? b.error)!));
     setOverview(o.data as Overview);
+    setBilling(b.data as Billing);
     const order = COUNTRIES.map((x) => x.id as string);
     setCountries((c.data as CountryRow[]).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)));
   }, []);
@@ -65,6 +88,16 @@ export default function AdminPage() {
     setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, callable: !c.callable } : c)));
   }
 
+  async function setRate(row: CountryRow, value: number) {
+    if (!Number.isInteger(value) || value < 1 || value > 100 || value === row.credits_per_minute) return;
+    setSaving(row.id);
+    setError("");
+    const { error: e } = await backend().from("countries").update({ credits_per_minute: value }).eq("id", row.id);
+    setSaving(null);
+    if (e) return setError(friendlyError(e));
+    setCountries((list) => list.map((c) => (c.id === row.id ? { ...c, credits_per_minute: value } : c)));
+  }
+
   if (allowed === null) return <p className="text-muted">Loading…</p>;
   if (!allowed) {
     return (
@@ -76,14 +109,24 @@ export default function AdminPage() {
   }
 
   const o = overview;
-  const tiles: [string, string, string?][] = o
+  const b = billing;
+  const cost = b?.settings.cost_cents_per_minute ?? 6;
+  const tiles: [string, string, string?][] = o && b
     ? [
         ["Accounts", String(o.accounts), `${o.signups_7d} new this week, ${o.accounts_in_use} added someone`],
         ["People", String(o.people), `${o.active_people} active, ${o.declined} said no`],
         ["Calls today", String(sum(o.calls_24h)), `${o.calls_24h.completed ?? 0} completed`],
         ["Calls, 30 days", String(sum(o.calls_30d)), `${o.calls_30d.no_answer ?? 0} missed, ${o.calls_30d.failed ?? 0} failed`],
-        ["Talk time, 30 days", `${o.minutes_30d} min`, `About $${((o.minutes_30d * CENTS_PER_MINUTE) / 100).toFixed(2)} in call minutes`],
+        ["Talk time, 30 days", `${o.minutes_30d} min`, `About ${usd(o.minutes_30d * cost)} in call minutes`],
         ["Urgent alerts, 30 days", String(o.urgent_30d)],
+        ["Sales", usd(b.revenue_cents), `${b.sold} credits sold, ${b.reversed} taken back by refunds`],
+        [
+          "Margin per paid minute",
+          `${Math.round((1 - cost / b.settings.credit_price_cents) * 100)}%`,
+          `${usd(b.settings.credit_price_cents)} a credit against about ${cost}¢ a minute in AWS costs`,
+        ],
+        ["Credits used", String(b.used), `${b.used_minutes} min billed, about ${usd(b.used_minutes * cost)} in AWS costs`],
+        ["Credits held by accounts", String(b.outstanding), `${b.given} given free so far (trials and admin gifts)`],
       ]
     : [];
 
@@ -120,6 +163,10 @@ export default function AdminPage() {
         ))}
       </section>
 
+      {b && b.unmatched.length > 0 && <Unmatched rows={b.unmatched} onChanged={load} />}
+
+      {b && <BillingEditor settings={b.settings} onSaved={load} />}
+
       <section>
         <h2 className="font-display text-3xl font-medium">Countries we call</h2>
         <p className="mt-1 text-ink-2">
@@ -140,6 +187,20 @@ export default function AdminPage() {
                     {info?.crisis ? `, or ${info.crisis.number}` : ""}
                   </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-6">
+                <label className="flex items-center gap-2 text-sm text-ink-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    defaultValue={c.credits_per_minute}
+                    disabled={saving === c.id}
+                    onBlur={(e) => setRate(c, Number(e.target.value))}
+                    className="field w-20 py-1.5 text-right tabular-nums"
+                    aria-label={`Credits a minute for ${c.name}`}
+                  />
+                  credits a minute
+                </label>
                 <button
                   role="switch"
                   aria-checked={c.callable}
@@ -159,6 +220,7 @@ export default function AdminPage() {
                     />
                   </span>
                 </button>
+                </div>
               </li>
             );
           })}
@@ -230,5 +292,136 @@ export default function AdminPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+function Unmatched({ rows, onChanged }: { rows: Billing["unmatched"]; onChanged: () => void }) {
+  const [target, setTarget] = useState<Record<number, string>>({});
+  const [error, setError] = useState("");
+
+  async function settle(id: number, credit: boolean) {
+    setError("");
+    let account = "";
+    if (credit) {
+      const typed = (target[id] ?? "").trim().toLowerCase();
+      if (!typed) return setError("Type the account's email or ID first.");
+      const { data, error: e } = await backend().rpc("admin_accounts");
+      if (e) return setError(friendlyError(e));
+      const match = (data as { id: string; email: string | null }[]).find((a) => a.id.toLowerCase() === typed || a.email?.toLowerCase() === typed);
+      if (!match) return setError(`No account matches ${typed}.`);
+      account = match.id;
+    } else if (!confirm("Mark this payment handled without giving credits? Do this after refunding it in Stripe.")) {
+      return;
+    }
+    const { error: e } = await backend().rpc("admin_resolve_payment", { payment: id, target: account || null });
+    if (e) return setError(e.message || friendlyError(e));
+    onChanged();
+  }
+
+  return (
+    <section>
+      <h2 className="font-display text-3xl font-medium">Payments to match</h2>
+      <p className="mt-1 text-ink-2">Paid in Stripe, but no account matched. Give the credits to the right account, or refund in Stripe and mark it handled.</p>
+      {error && <p role="alert" className="mt-3 text-sm text-urgent">{error}</p>}
+      <ul className="card mt-5 divide-y divide-line">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+            <div className="min-w-0">
+              <p className="font-semibold">
+                {r.credits ?? "?"} credits, {r.amount_cents !== null ? usd(r.amount_cents) : "amount unknown"}
+              </p>
+              <p className="text-sm text-muted">
+                {r.email ?? "No email"} · {stamp(r.created_at)} · {r.reason}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                className="field w-64 py-1.5"
+                placeholder="Account email or ID"
+                aria-label="Account to credit"
+                value={target[r.id] ?? r.email ?? ""}
+                onChange={(e) => setTarget((t) => ({ ...t, [r.id]: e.target.value }))}
+              />
+              <button className="btn-primary px-4 py-1.5 text-sm" onClick={() => settle(r.id, true)}>
+                Give credits
+              </button>
+              <button className="btn-ghost px-4 py-1.5 text-sm" onClick={() => settle(r.id, false)}>
+                Mark handled
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const FIELDS: { key: keyof BillingSettings; label: string; hint: string; step: string }[] = [
+  { key: "trial_credits", label: "Free credits on sign-up", hint: "Given once per email address", step: "1" },
+  { key: "credit_price_cents", label: "Price of a credit, in cents", hint: "What buyers pay per credit; Stripe prices must match", step: "1" },
+  { key: "cost_cents_per_minute", label: "AWS cost a minute, in cents", hint: "Connect voice, phone line and AI together", step: "0.5" },
+  { key: "max_call_minutes", label: "Longest call, in minutes", hint: "Calls are charged up to this", step: "1" },
+];
+
+function BillingEditor({ settings, onSaved }: { settings: BillingSettings; onSaved: () => void }) {
+  const [form, setForm] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, String(settings[f.key])])) as Record<string, string>);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const price = Number(form.credit_price_cents);
+  const cost = Number(form.cost_cents_per_minute);
+  const margin = price > 0 ? Math.round((1 - cost / price) * 100) : 0;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage(null);
+    const patch = Object.fromEntries(FIELDS.map((f) => [f.key, Number(form[f.key])]));
+    const { error } = await backend().from("billing_settings").update(patch).eq("id", true);
+    setBusy(false);
+    if (error) return setMessage({ tone: "error", text: friendlyError(error) });
+    setMessage({ tone: "ok", text: "Saved." });
+    onSaved();
+  }
+
+  return (
+    <section>
+      <h2 className="font-display text-3xl font-medium">Prices and limits</h2>
+      <p className="mt-1 text-ink-2">
+        One credit is one answered minute on a 1-credit country. Changing the price here doesn’t change Stripe: the
+        packs keep their Stripe prices.
+      </p>
+      <form onSubmit={save} className="card mt-5 grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-4">
+        {FIELDS.map((f) => (
+          <label key={f.key} className="block">
+            <span className="text-sm font-semibold">{f.label}</span>
+            <input
+              type="number"
+              min={0}
+              step={f.step}
+              required
+              className="field mt-1.5 tabular-nums"
+              value={form[f.key]}
+              onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
+            />
+            <span className="mt-1 block text-xs text-muted">{f.hint}</span>
+          </label>
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-4 md:col-span-2 xl:col-span-4">
+          <p className={`text-sm font-semibold ${margin < 70 ? "text-urgent" : "text-ok"}`}>
+            Margin per paid minute: {margin}%{margin < 70 ? ", below the 70% target" : ""}
+          </p>
+          <div className="flex items-center gap-3">
+            {message && (
+              <span role={message.tone === "error" ? "alert" : "status"} className={`text-sm ${message.tone === "error" ? "text-urgent" : "text-ok"}`}>
+                {message.text}
+              </span>
+            )}
+            <button className="btn-primary" disabled={busy}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
   );
 }

@@ -3,6 +3,7 @@ import { countryForPhone } from "../../src/lib/countries.ts";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import type { Call, Person } from "../../src/lib/types.ts";
 import { removeDeletedAccounts, syncAccounts } from "./accounts.ts";
+import { canAfford, chargeUncharged, grantMissingTrials, notifyOutOfCredits } from "./credits.ts";
 import { db, getPerson, moveCall } from "./db.ts";
 import { env } from "./env.ts";
 import { finish, startProcessing } from "./voice.ts";
@@ -16,8 +17,10 @@ export async function tick() {
   await planScheduled();
   await sweepStuck();
   await dialDue();
+  await chargeUncharged();
   await removeDeletedAccounts();
   await syncAccounts();
+  await grantMissingTrials();
 }
 
 async function planScheduled() {
@@ -119,6 +122,14 @@ async function dialDue() {
       .gt("created_at", minutesAgo(24 * 60));
     if ((count ?? 0) >= env.dailyCallCap) {
       await moveCall(call.id, ["queued"], { status: "skipped", error: "Daily call limit reached for this account." });
+      continue;
+    }
+    if (!(await canAfford(person))) {
+      const skipped = await moveCall(call.id, ["queued"], {
+        status: "skipped",
+        error: "Out of credits. Add credits and calls start again at the next time slot.",
+      });
+      if (skipped) await notifyOutOfCredits(person, call);
       continue;
     }
     const claimed = await moveCall(call.id, ["queued"], { status: "dialing", started_at: new Date().toISOString() });

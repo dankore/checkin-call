@@ -23,11 +23,13 @@ export function Avatar({ user, size = "md" }: { user: SessionUser; size?: "sm" |
 export function AccountMenu({
   user,
   admin,
+  credits,
   onSignOut,
   compact = false,
 }: {
   user: SessionUser;
   admin: boolean;
+  credits?: number;
   onSignOut: () => void;
   compact?: boolean;
 }) {
@@ -105,6 +107,12 @@ export function AccountMenu({
           <Item href="/app/new" icon="add">
             Add someone
           </Item>
+          <Item href="/app/settings/credits" icon="coin">
+            <span className="flex-1">Credits</span>
+            {credits !== undefined && (
+              <span className={`tabular-nums text-sm ${credits <= 0 ? "text-urgent" : "text-muted"}`}>{credits.toLocaleString("en-US")}</span>
+            )}
+          </Item>
           <Item href="/app/settings" icon="gear">
             Settings
           </Item>
@@ -158,6 +166,7 @@ const GLYPHS = {
   add: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 8v8M8 12h8",
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1",
   shield: "M12 3 5 6v5.5c0 4.3 3 8 7 9.5 4-1.5 7-5.2 7-9.5V6zM9 12l2 2 4-4",
+  coin: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M14.8 9.2A2.8 2.8 0 0 0 12.3 8h-.8a2.2 2.2 0 0 0 0 4.4h1a2.2 2.2 0 0 1 0 4.4h-.9a2.8 2.8 0 0 1-2.5-1.2M12 6.5V8M12 16.8v1.4",
   doc: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4",
   out: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10",
 } as const;

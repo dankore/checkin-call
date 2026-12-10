@@ -2,6 +2,7 @@ import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { countryForPhone } from "../../src/lib/countries.ts";
 import type { Person } from "../../src/lib/types.ts";
 import { acknowledge } from "./ack.ts";
+import { chargeCall } from "./credits.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
 import { env } from "./env.ts";
 import { handleMissed } from "./missed.ts";
@@ -207,7 +208,10 @@ export async function finish(callId: string, person: Person, outcome: "done" | "
   const counts = outcome === "done" || (outcome === "ended" && fresh.answers.length > 0);
   if (counts && fresh.status === "in_progress") {
     const moved = await moveCall(callId, ["in_progress"], { status: "recorded", ended_at: now });
-    if (moved) await startProcessing(callId);
+    if (moved) {
+      await chargeCall(callId);
+      await startProcessing(callId);
+    }
     return;
   }
   if (fresh.status === "in_progress" || fresh.status === "dialing") {

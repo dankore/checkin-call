@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CallBadge, ConsentBadge } from "@/components/Badges";
 import { backend } from "@/lib/backend";
-import { stamp, when } from "@/lib/format";
+import { useShell } from "@/components/AppShell";
+import { creditsText, stamp, when } from "@/lib/format";
 import { describeDays, describeTime, nextCallAt } from "@/lib/schedule";
 import type { Alert, Call, Person } from "@/lib/types";
 
 export default function Dashboard() {
+  const { credits } = useShell();
   const [people, setPeople] = useState<Person[] | null>(null);
   const [calls, setCalls] = useState<Call[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -54,7 +56,7 @@ export default function Dashboard() {
           <h1 className="font-display text-4xl font-medium tracking-[-0.012em]">Your check-ins</h1>
           <p className="mt-1 text-muted">Everyone you call, how they sounded, and what’s next.</p>
         </div>
-        {people.length < 5 && (
+        {people.length < 100 && (
           <div className="hidden md:block">
             <Link href="/app/new" className="btn-primary">
               + Add someone
@@ -62,6 +64,26 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {credits && people.length > 0 && credits.balance < 3 && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
+            credits.balance <= 0 ? "border-urgent/30 bg-urgent-soft" : "border-warm/40 bg-warm-soft"
+          }`}
+        >
+          <div>
+            <p className="font-semibold">{credits.balance <= 0 ? "Out of credits: calls are paused" : "Credits are running low"}</p>
+            <p className="mt-1 text-sm text-ink/80">
+              {credits.balance <= 0
+                ? "Scheduled calls won’t go out until you add credits. Schedules are kept."
+                : `${creditsText(credits.balance)} left, about one more call. Add credits so check-ins keep going.`}
+            </p>
+          </div>
+          <Link href="/app/settings/credits" className="btn-primary px-4 py-2 text-sm">
+            Add credits
+          </Link>
+        </div>
+      )}
 
       {alerts.length > 0 && (
         <section className="space-y-3" aria-label="Alerts">

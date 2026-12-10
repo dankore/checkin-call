@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CallBadge, ConsentBadge } from "@/components/Badges";
+import { useShell } from "@/components/AppShell";
 import { MoodChart } from "@/components/MoodChart";
 import { backend, friendlyError } from "@/lib/backend";
 import { LIVE_STATUSES, MOOD_TEXT, stamp, when } from "@/lib/format";
@@ -14,6 +15,7 @@ import type { Call, Person } from "@/lib/types";
 export default function PersonPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { credits, refreshCredits } = useShell();
   const [person, setPerson] = useState<Person | null | undefined>(undefined);
   const [calls, setCalls] = useState<Call[]>([]);
   const [message, setMessage] = useState("");
@@ -27,7 +29,8 @@ export default function PersonPage() {
     ]);
     setPerson((p.data as Person) ?? null);
     setCalls((c.data as Call[]) ?? []);
-  }, [id]);
+    refreshCredits();
+  }, [id, refreshCredits]);
 
   const live = calls.some((c) => LIVE_STATUSES.includes(c.status));
 
@@ -82,6 +85,7 @@ export default function PersonPage() {
   const next =
     person.next_call_at ?? nextCallAt(person.days, person.call_time.slice(0, 5), person.timezone)?.toISOString();
   const declined = person.consent_status === "declined";
+  const broke = credits !== null && credits.available < 1;
 
   return (
     <div className="space-y-6">
@@ -102,7 +106,7 @@ export default function PersonPage() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={callNow} className="btn-primary" disabled={busy || live || declined}>
+            <button onClick={callNow} className="btn-primary" disabled={busy || live || declined || broke}>
               {live ? "Call in progress…" : "Call now"}
             </button>
             <Link href={`/app/p/${person.id}/edit`} className="btn-ghost">
@@ -117,6 +121,14 @@ export default function PersonPage() {
           </div>
         </div>
         {message && <p className="mt-3 rounded-xl bg-ok-soft px-4 py-3 text-sm text-ok">{message}</p>}
+        {broke && !declined && (
+          <p className="mt-3 rounded-xl bg-warm-soft px-4 py-3 text-sm">
+            You’re out of credits, so calls to {person.name} are paused. The schedule is kept.{" "}
+            <Link href="/app/settings/credits" className="font-semibold underline">
+              Add credits
+            </Link>
+          </p>
+        )}
         {declined && (
           <p className="mt-3 rounded-xl bg-urgent-soft px-4 py-3 text-sm text-urgent">
             {person.name} pressed 2 to decline check-in calls, so we won’t call again. If they change their mind,

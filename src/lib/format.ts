@@ -40,3 +40,16 @@ export const STATUS_TEXT: Record<Call["status"], string> = {
 };
 
 export const MOOD_TEXT = ["", "Low", "Down", "Okay", "Good", "Great"];
+
+export function dollars(cents: number): string {
+  return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
+}
+
+/** A typical check-in is 2 to 3 minutes, so about 3 credits on US and UK numbers. */
+export function callsLeft(credits: number): number {
+  return Math.max(0, Math.floor(credits / 3));
+}
+
+export function creditsText(n: number): string {
+  return `${n.toLocaleString("en-US")} ${Math.abs(n) === 1 ? "credit" : "credits"}`;
+}

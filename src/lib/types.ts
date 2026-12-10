@@ -73,3 +73,25 @@ export type Alert = {
   read_at: string | null;
   created_at: string;
 };
+
+export type CreditKind = "trial" | "admin" | "call" | "purchase" | "refund" | "dispute";
+
+export type CreditEntry = {
+  id: string;
+  delta: number;
+  kind: CreditKind;
+  note: string | null;
+  amount_cents: number | null;
+  created_at: string;
+};
+
+export type CreditPack = { id: string; credits: number; price_cents: number; url: string | null };
+
+export type Credits = {
+  balance: number;
+  /** The balance less credits set aside for calls ringing right now. */
+  available: number;
+  trial_claimed: boolean;
+  settings: { trial_credits: number; credit_price_cents: number; max_call_minutes: number; packs: CreditPack[] };
+  history: CreditEntry[];
+};

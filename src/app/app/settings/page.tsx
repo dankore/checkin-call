@@ -5,9 +5,10 @@ import { useShell } from "@/components/AppShell";
 import { InstallApp } from "@/components/InstallApp";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { SettingsGroup, SettingsLink, SettingsRow } from "@/components/Settings";
+import { callsLeft, creditsText } from "@/lib/format";
 
 export default function SettingsHome() {
-  const { user, admin, signOut } = useShell();
+  const { user, admin, credits, signOut } = useShell();
 
   return (
     <div className="space-y-7">
@@ -26,6 +27,20 @@ export default function SettingsHome() {
 
       <div className="grid items-start gap-7 lg:grid-cols-2">
         <div className="space-y-7">
+          <SettingsGroup title="Credits">
+            <SettingsLink
+              href="/app/settings/credits"
+              title={credits ? creditsText(credits.balance) : "Credits"}
+              body={
+                !credits
+                  ? "Balance, buy more, history"
+                  : credits.balance <= 0
+                    ? "Out of credits. Calls are paused."
+                    : `About ${callsLeft(credits.balance)} calls left. Buy more or see history.`
+              }
+            />
+          </SettingsGroup>
+
           <SettingsGroup title="Account">
             <SettingsLink href="/app/settings/name" title="Your name" body={user.name || "Add the name used in emails and on calls"} />
             <SettingsLink href="/app/settings/email" title="Email address" body={user.email} />

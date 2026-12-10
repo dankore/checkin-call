@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { backend, isAdmin, rememberUser, type SessionUser, useSession } from "@/lib/backend";
+import type { Credits } from "@/lib/types";
 import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
 import { TabBar, type Tab } from "./TabBar";
@@ -11,6 +12,9 @@ import { TabBar, type Tab } from "./TabBar";
 type Shell = {
   user: SessionUser;
   admin: boolean;
+  /** Null until loaded. */
+  credits: Credits | null;
+  refreshCredits: () => Promise<Credits | null>;
   signOut: () => Promise<void>;
   rename: (name: string) => void;
   update: (patch: Partial<SessionUser>) => void;
@@ -51,6 +55,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [user]);
 
+  const [credits, setCredits] = useState<Credits | null>(null);
+  const refreshCredits = useCallback(async () => {
+    const db = backend();
+    let { data, error } = await db.rpc("my_credits");
+    if (error) return null;
+    if (!(data as Credits).trial_claimed) {
+      const claimed = await db.rpc("claim_trial");
+      if (!claimed.error && (claimed.data as number) > 0) ({ data, error } = await db.rpc("my_credits"));
+    }
+    if (error) return null;
+    setCredits(data as Credits);
+    return data as Credits;
+  }, []);
+  const userId = user?.id;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (userId) refreshCredits();
+  }, [userId, pathname, refreshCredits]);
+
   const signOut = useCallback(async () => {
     await backend().auth.signOut();
     rememberUser(null);
@@ -76,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const home = admin ? "/admin" : "/app";
 
   const account = user ? (
-    <AccountMenu user={user} admin={admin} onSignOut={signOut} />
+    <AccountMenu user={user} admin={admin} credits={credits?.balance} onSignOut={signOut} />
   ) : (
     <span className="h-10 w-10 animate-pulse rounded-full bg-sunken" aria-hidden />
   );
@@ -90,7 +113,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="shell flex h-14 items-center justify-between">
           <Logo href={home} compact />
-          {user ? <AccountMenu user={user} admin={admin} onSignOut={signOut} compact /> : account}
+          {user ? <AccountMenu user={user} admin={admin} credits={credits?.balance} onSignOut={signOut} compact /> : account}
         </div>
       </header>
 
@@ -113,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="h-28 animate-pulse rounded-[var(--radius-card)] bg-sunken" />
           </div>
         ) : (
-          <ShellContext.Provider value={{ user, admin, signOut, rename, update }}>{children}</ShellContext.Provider>
+          <ShellContext.Provider value={{ user, admin, credits, refreshCredits, signOut, rename, update }}>{children}</ShellContext.Provider>
         )}
       </main>
 

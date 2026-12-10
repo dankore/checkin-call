@@ -70,7 +70,7 @@ export default function Home() {
                   See how it works
                 </a>
               </div>
-              <p className="mt-6 text-[0.9375rem] text-muted">Free while in preview. US, Canada and UK numbers.</p>
+              <p className="mt-6 text-[0.9375rem] text-muted">Start free: your first 3 calls are on us, no card needed. US, Canada and UK numbers.</p>
             </Reveal>
 
             <Montage className="order-first pb-6 sm:pb-10 lg:order-none" />
@@ -175,8 +175,12 @@ export default function Home() {
           <Reveal>
             <h2 className="text-section mx-auto max-w-3xl">Who would you like to hear from tomorrow morning?</h2>
             <p className="text-lead mx-auto mt-5 max-w-xl text-ink-2">Set up the first check-in tonight.</p>
+            <p className="mx-auto mt-4 max-w-xl text-[0.9375rem] text-muted">
+              Your first 3 calls are free. After that, pay only for answered calls: 25 minutes of calls for $5. Missed
+              calls cost nothing, and credits never expire.
+            </p>
             <Link href="/signup" className="btn-primary mt-10 min-h-12 px-8 text-[1.0625rem]">
-              Get started free
+              Start free, 3 calls on us
             </Link>
           </Reveal>
         </section>

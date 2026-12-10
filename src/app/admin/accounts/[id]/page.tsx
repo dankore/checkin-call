@@ -11,7 +11,7 @@ import { stamp, when } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
 import { describeDays, describeTime } from "@/lib/schedule";
 import { template } from "@/lib/templates";
-import type { Alert, Call, Person } from "@/lib/types";
+import type { Alert, Call, CreditEntry, Person } from "@/lib/types";
 
 type Detail = {
   id: string;
@@ -24,6 +24,8 @@ type Detail = {
     created_at: string | null;
   } | null;
   admin: boolean;
+  credits: number;
+  ledger: (CreditEntry & { created_by: string | null })[];
   people: Person[];
   calls: (Call & { person_name: string })[];
   alerts: (Alert & { person_name: string })[];
@@ -94,6 +96,7 @@ function AccountDetail({ id }: { id: string }) {
   }
 
   const { account, people, calls, alerts } = detail;
+  const reload = () => fetchDetail(id).then(setDetail, (e: Error) => setError(e.message));
   const email = account?.email ?? "Not synced yet";
   const answered = calls.filter((c) => c.status === "completed").length;
   const missed = calls.filter((c) => c.status === "no_answer" || c.status === "failed").length;
@@ -219,6 +222,8 @@ function AccountDetail({ id }: { id: string }) {
             </dl>
           </section>
 
+          <CreditsCard detail={detail} onChanged={reload} />
+
           <section>
             <h2 className="mb-2 px-1 text-sm font-semibold text-muted">Alerts</h2>
             {alerts.length === 0 ? (
@@ -244,6 +249,92 @@ function AccountDetail({ id }: { id: string }) {
         </aside>
       </div>
     </div>
+  );
+}
+
+function CreditsCard({ detail, onChanged }: { detail: Detail; onChanged: () => void }) {
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  async function adjust(sign: 1 | -1) {
+    const n = Math.trunc(Number(amount));
+    if (!Number.isFinite(n) || n <= 0 || n > 100000) return setMessage({ tone: "error", text: "Enter a whole number of credits, 1 to 100000." });
+    if (!note.trim()) return setMessage({ tone: "error", text: "Add a short note saying why. The owner sees it in their history." });
+    setBusy(true);
+    setMessage(null);
+    const { data, error } = await backend().rpc("admin_adjust_credits", { target: detail.id, delta: sign * n, note: note.trim() });
+    setBusy(false);
+    if (error) return setMessage({ tone: "error", text: error.message || friendlyError(error) });
+    setAmount("");
+    setNote("");
+    setMessage({ tone: "ok", text: `${sign > 0 ? "Gave" : "Removed"} ${n} credits. Balance is now ${data}.` });
+    onChanged();
+  }
+
+  return (
+    <section className="card overflow-hidden">
+      <div className="flex items-end justify-between gap-4 p-5">
+        <div>
+          <p className="text-sm font-semibold text-muted">Credits</p>
+          <p className={`font-display text-4xl font-medium tabular-nums ${detail.credits <= 0 ? "text-urgent" : ""}`}>{detail.credits}</p>
+        </div>
+        <p className="text-right text-sm text-muted">1 credit is 1 answered minute</p>
+      </div>
+      <form
+        className="space-y-3 border-t border-line p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          adjust(1);
+        }}
+      >
+        <div className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2">
+          <input
+            className="field"
+            inputMode="numeric"
+            placeholder="25"
+            aria-label="Credits"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
+          />
+          <input className="field" placeholder="Why, for example: Sorry for the outage" aria-label="Note" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        <div className="flex gap-2">
+          <button type="submit" className="btn-primary flex-1" disabled={busy}>
+            Give
+          </button>
+          <button type="button" className="btn-ghost flex-1" disabled={busy} onClick={() => adjust(-1)}>
+            Remove
+          </button>
+        </div>
+        {message && (
+          <p role={message.tone === "error" ? "alert" : "status"} className={`text-sm ${message.tone === "error" ? "text-urgent" : "text-ok"}`}>
+            {message.text}
+          </p>
+        )}
+      </form>
+      {detail.ledger.length > 0 && (
+        <ul className="max-h-80 divide-y divide-line overflow-y-auto border-t border-line">
+          {detail.ledger.map((h) => (
+            <li key={h.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
+              <span className="min-w-0">
+                <span className="block truncate font-semibold">{h.note ?? h.kind}</span>
+                <span className="block text-muted">
+                  {stamp(h.created_at)}
+                  {h.kind === "admin" ? ", by an admin" : ""}
+                  {h.amount_cents ? `, $${(h.amount_cents / 100).toFixed(2)}` : ""}
+                </span>
+              </span>
+              <span className={`shrink-0 font-semibold tabular-nums ${h.delta > 0 ? "text-ok" : ""}`}>
+                {h.delta > 0 ? "+" : ""}
+                {h.delta}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

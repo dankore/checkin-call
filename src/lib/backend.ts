@@ -111,8 +111,8 @@ const FRIENDLY: Record<string, string> = {
 
 export function friendlyError(error: { code?: string; message?: string } | null | undefined): string {
   if (!error) return "";
-  if (error.message?.includes("5 people")) return "You can add up to 5 people while CheckIn Call is in preview.";
-  if (error.message?.includes("5 test calls")) return "That's 5 test calls today. Scheduled calls still go out as planned.";
+  if (error.message?.includes("100 people")) return "An account can have up to 100 people.";
+  if (error.message?.includes("20 test calls")) return "That's 20 Call now calls today. Scheduled calls still go out as planned.";
   if (error.code && FRIENDLY[error.code]) return FRIENDLY[error.code];
   return "Something went wrong. Please try again.";
 }
