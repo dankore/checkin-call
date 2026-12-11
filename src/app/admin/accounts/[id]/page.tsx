@@ -176,7 +176,7 @@ function AccountDetail({ id }: { id: string }) {
                             {c.answers.map((a, i) => (
                               <div key={i}>
                                 <dt className="text-muted">{a.question}</dt>
-                                <dd>{a.transcript || <span className="text-muted">No answer</span>}</dd>
+                                <dd>{a.meaning || a.transcript || <span className="text-muted">No answer</span>}</dd>
                               </div>
                             ))}
                           </dl>

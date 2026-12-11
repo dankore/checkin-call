@@ -109,7 +109,8 @@ if none "${LEX_ALIAS_ARN:-}"; then
       --data-privacy childDirected=false --idle-session-ttl-in-seconds 300 --query botId --output text)
     until [[ $(aws lexv2-models describe-bot --bot-id "$BOT_ID" --query botStatus --output text) == Available ]]; do sleep 3; done
     aws lexv2-models create-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
-      --nlu-intent-confidence-threshold 0.9 --voice-settings voiceId=Joanna,engine=neural >/dev/null
+      --nlu-intent-confidence-threshold 0.9 --voice-settings voiceId=Joanna,engine=neural \
+      --speech-recognition-settings speechModelPreference=Neural >/dev/null
     until [[ $(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US --query botLocaleStatus --output text) == NotBuilt ]]; do sleep 3; done
     # Lex needs one real intent; every actual answer lands in FallbackIntent, whose hook stores the words.
     aws lexv2-models create-intent --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
@@ -131,6 +132,30 @@ if none "${LEX_ALIAS_ARN:-}"; then
   LEX_ALIAS_ARN="arn:aws:lex:$AWS_REGION:$ACCOUNT:bot-alias/$BOT_ID/$ALIAS_ID"
   save LEX_ALIAS_ARN "$LEX_ALIAS_ARN"
 fi
+step "Lex speech model (neural speech-to-text hears short, quiet answers and 'not' far better)"
+LEX_IDS=${LEX_ALIAS_ARN#*bot-alias/}
+BOT_ID=${LEX_IDS%/*}
+ALIAS_ID=${LEX_IDS#*/}
+MODEL=$(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
+  --query speechRecognitionSettings.speechModelPreference --output text)
+if [[ "$MODEL" != Neural ]]; then
+  aws lexv2-models update-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US \
+    --nlu-intent-confidence-threshold 0.9 --voice-settings voiceId=Joanna,engine=neural \
+    --speech-recognition-settings speechModelPreference=Neural >/dev/null
+  until [[ $(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US --query botLocaleStatus --output text) =~ ^(NotBuilt|Built)$ ]]; do sleep 3; done
+  aws lexv2-models build-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US >/dev/null
+  until [[ $(aws lexv2-models describe-bot-locale --bot-id "$BOT_ID" --bot-version DRAFT --locale-id en_US --query botLocaleStatus --output text) == Built ]]; do sleep 5; done
+  BOT_VERSION=$(aws lexv2-models create-bot-version --bot-id "$BOT_ID" \
+    --bot-version-locale-specification '{"en_US":{"sourceBotVersion":"DRAFT"}}' --query botVersion --output text)
+  until [[ $(aws lexv2-models describe-bot-version --bot-id "$BOT_ID" --bot-version "$BOT_VERSION" --query botStatus --output text) == Available ]]; do sleep 3; done
+  aws lexv2-models update-bot-alias --bot-id "$BOT_ID" --bot-alias-id "$ALIAS_ID" --bot-alias-name live \
+    --bot-version "$BOT_VERSION" \
+    --bot-alias-locale-settings "$(jq -n --arg fn "$FN_ARN" '{en_US: {enabled: true,
+      codeHookSpecification: {lambdaCodeHook: {lambdaARN: $fn, codeHookInterfaceVersion: "1.0"}}}}')" >/dev/null
+  until [[ $(aws lexv2-models describe-bot-alias --bot-id "$BOT_ID" --bot-alias-id "$ALIAS_ID" --query botAliasStatus --output text) == Available ]]; do sleep 3; done
+  echo "Lex alias live now uses version $BOT_VERSION with the neural speech model"
+fi
+
 aws lambda add-permission --function-name "$FN" --statement-id lex-answers \
   --action lambda:InvokeFunction --principal lexv2.amazonaws.com \
   --source-arn "$LEX_ALIAS_ARN" >/dev/null 2>&1 || true

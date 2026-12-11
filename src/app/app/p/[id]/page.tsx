@@ -208,10 +208,28 @@ function CallCard({ call }: { call: Call }) {
             {call.answers.map((a, i) => (
               <div key={i}>
                 <dt className="text-sm font-semibold">{a.question}</dt>
-                <dd className="mt-0.5 text-[15px] text-ink/85">{a.transcript || <em className="text-muted">No answer</em>}</dd>
+                <dd className="mt-0.5 text-[15px] text-ink/85">
+                  {a.meaning || a.transcript || <em className="text-muted">No answer</em>}
+                </dd>
+                {a.meaning && a.transcript && (
+                  <dd className="mt-0.5 text-xs text-muted">Heard: “{a.transcript}”</dd>
+                )}
               </div>
             ))}
           </dl>
+        </details>
+      )}
+      {(call.turns ?? []).length > 0 && (
+        <details className="mt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-ink underline decoration-silver decoration-2 underline-offset-4">The conversation</summary>
+          <ol className="mt-3 space-y-2">
+            {call.turns.map((t, i) => (
+              <li key={i} className={t.who === "person" ? "pl-6" : ""}>
+                <span className="text-xs font-semibold text-muted">{t.who === "person" ? "They said" : "CheckIn Call"}</span>
+                <p className="text-[15px] text-ink/85">{t.text}</p>
+              </li>
+            ))}
+          </ol>
         </details>
       )}
       {call.status === "failed" && call.error && <p className="mt-2 text-sm text-urgent">{call.error}</p>}

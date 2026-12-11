@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import { normalizePhone } from "../../src/lib/phone.ts";
-import { tidyAck } from "../src/ack.ts";
-import { closing } from "../src/voice.ts";
+import { statementOnly } from "../src/brain.ts";
+import { closing, hearings } from "../src/voice.ts";
 import { safetyFlags } from "../src/safety.ts";
 
 test("next call lands on the right weekday and local time across DST", () => {
@@ -26,11 +26,10 @@ test("safety words are caught and ordinary talk is not", () => {
   assert.deepEqual(safetyFlags("I fell asleep early"), []);
 });
 
-test("spoken replies stay short and never ask a question", () => {
-  assert.equal(tidyAck('"Glad you slept well." How about breakfast?'), "Glad you slept well.");
-  assert.equal(tidyAck("Sounds like a busy day. Good luck on Friday! Anything else?"), "Sounds like a busy day. Good luck on Friday!");
-  assert.equal(tidyAck("Is that right?"), "");
-  assert.ok(tidyAck("word ".repeat(40)).split(" ").length <= 19);
+test("a reply before the next agenda question never asks its own question", () => {
+  assert.equal(statementOnly("Glad you slept well. How about breakfast?"), "Glad you slept well.");
+  assert.equal(statementOnly("Sounds like a busy day. Good luck on Friday! Anything else?"), "Sounds like a busy day. Good luck on Friday!");
+  assert.equal(statementOnly("Is that right?"), "");
 });
 
 test("phone numbers per country", () => {
@@ -43,8 +42,25 @@ test("phone numbers per country", () => {
   assert.equal(normalizePhone("+33 6 12 34 56 78"), null);
 });
 
+test("Lex hearings: best guess first, no blanks or repeats, at most three", () => {
+  assert.deepEqual(
+    hearings({
+      inputTranscript: "i am feeling great",
+      transcriptions: [
+        { transcription: "i am feeling great" },
+        { transcription: "i am not  feeling great" },
+        { transcription: "" },
+        { transcription: "i'm not feeling great" },
+        { transcription: "a fourth one" },
+      ],
+    }),
+    ["i am feeling great", "i am not feeling great", "i'm not feeling great"],
+  );
+  assert.deepEqual(hearings({}), []);
+});
+
 test("the goodbye names the local emergency number", () => {
-  const person = (phone: string) => ({ phone }) as Parameters<typeof closing>[0];
+  const person = (phone: string) => ({ phone, from_name: "Fatima" }) as Parameters<typeof closing>[0];
   assert.match(closing(person("+13195550142")), /nine one one, or nine eight eight/);
   assert.match(closing(person("+2348031234567")), /call one one two\./);
   assert.match(closing(person("+447700900123")), /nine nine nine, or one one six/);

@@ -73,8 +73,10 @@
         "Attributes": {
           "stage": "$.External.stage",
           "tries": "$.External.tries",
+          "f": "$.External.f",
           "input": "-",
-          "ack": "-"
+          "ack": "-",
+          "decision": "-"
         }
       },
       "Transitions": {
@@ -242,12 +244,15 @@
         },
         "LexSessionAttributes": {
           "callId": "$.Attributes.callId",
+          "personId": "$.Attributes.personId",
           "q": "$.External.q",
+          "f": "$.External.f",
+          "asked": "$.External.asked",
+          "ack": "-",
+          "decision": "-",
           "x-amz-lex:audio:start-timeout-ms:*:*": "7000",
-          "x-amz-lex:audio:end-timeout-ms:*:*": "750",
-          "x-amz-lex:audio:max-length-ms:*:*": "30000",
-          "question": "$.External.question",
-          "from": "$.External.from"
+          "x-amz-lex:audio:end-timeout-ms:*:*": "1300",
+          "x-amz-lex:audio:max-length-ms:*:*": "30000"
         }
       },
       "Transitions": {
@@ -270,7 +275,8 @@
       "Parameters": {
         "Attributes": {
           "input": "said",
-          "ack": "$.Lex.SessionAttributes.ack"
+          "ack": "$.Lex.SessionAttributes.ack",
+          "decision": "$.Lex.SessionAttributes.decision"
         }
       },
       "Transitions": {

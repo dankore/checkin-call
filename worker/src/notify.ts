@@ -100,7 +100,7 @@ export async function sendSummary(person: Person, call: Call) {
   if (call.summary) blocks.push({ kind: "text", text: call.summary });
   if (call.change_note) blocks.push({ kind: "text", text: `Compared with recent calls: ${call.change_note}` });
   if (call.flags.length) blocks.push({ kind: "text", text: `Worth knowing: ${call.flags.join(", ")}.` });
-  for (const a of call.answers) blocks.push({ kind: "answer", question: a.question, answer: a.transcript || null });
+  for (const a of call.answers) blocks.push({ kind: "answer", question: a.question, answer: a.meaning || a.transcript || null });
 
   const link = personLink(person);
   await send(person.alert_emails, {

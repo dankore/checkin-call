@@ -1,8 +1,8 @@
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
 import { countryForPhone } from "../../src/lib/countries.ts";
-import type { Person } from "../../src/lib/types.ts";
-import { acknowledge } from "./ack.ts";
+import type { Person, Turn } from "../../src/lib/types.ts";
 import { trackServer } from "./analytics.ts";
+import { mergeAnswers, nextTurn } from "./brain.ts";
 import { chargeCall } from "./credits.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
 import { env } from "./env.ts";
@@ -21,6 +21,7 @@ export type FlowEvent = {
 /** Amazon Lex V2 code hook event, trimmed to what we read. */
 export type LexEvent = {
   inputTranscript?: string;
+  transcriptions?: { transcription?: string; transcriptionConfidence?: number }[];
   invocationSource: string;
   sessionState: {
     sessionAttributes?: Record<string, string>;
@@ -29,8 +30,8 @@ export type LexEvent = {
 };
 
 /**
- * What the contact flow does next. Every key is always present: the flow copies stage and tries into
- * contact attributes, branches on action, and hands q, question and from to Lex.
+ * What the contact flow does next. Every key is always present: the flow copies stage, tries and f into
+ * contact attributes, branches on action, and hands q, f and asked (the plain words spoken) to Lex.
  */
 type Step = {
   action: "digits" | "ask" | "end";
@@ -38,8 +39,8 @@ type Step = {
   stage: string;
   tries: string;
   q: string;
-  question: string;
-  from: string;
+  f: string;
+  asked: string;
 };
 
 const lambda = new LambdaClient({});
@@ -49,7 +50,7 @@ function xml(s: string) {
 }
 
 function step(action: Step["action"], body: string, stage: string, extra: Partial<Step> = {}): Step {
-  return { action, ssml: `<speak>${body}</speak>`, stage, tries: "0", q: "-1", question: "-", from: "-", ...extra };
+  return { action, ssml: `<speak>${body}</speak>`, stage, tries: "0", q: "-1", f: "0", asked: "-", ...extra };
 }
 
 /** Short goodbye with the emergency line for the country they live in. */
@@ -58,22 +59,33 @@ export function closing(person: Person) {
   const help = c.crisis
     ? `call ${c.emergency.spoken}, or ${c.crisis.spoken} for crisis support`
     : `call ${c.emergency.spoken}`;
-  return `Thanks, I'll pass that along. <break time="200ms"/> If you ever need help right away, ${help}. Take care. Goodbye.`;
+  return `I'll pass this along to ${xml(person.from_name)}. <break time="200ms"/> If you ever need help right away, ${help}. Take care. Goodbye.`;
 }
 
 /** The reply Lex left for the last answer, if any. */
-function said(ack: string | undefined) {
+function reply(ack: string | undefined) {
   const text = (ack ?? "").trim();
-  return text && text !== "-" ? `${xml(text)} <break time="150ms"/> ` : "";
+  return text && text !== "-" ? text : "";
 }
 
+function said(ack: string | undefined) {
+  const text = reply(ack);
+  return text ? `${xml(text)} <break time="150ms"/> ` : "";
+}
+
+/** Asks agenda question `index`, after the reply to the last answer. */
 function ask(person: Person, index: number, ack?: string): Step {
-  const lead = index === 0 ? 'After each question, just talk, and pause when you\'re done. <break time="300ms"/> ' : "";
-  return step("ask", `${said(ack)}${lead}${xml(person.questions[index])}`, `q${index}`, {
+  const lead = index === 0 ? "After each question, just talk, and pause when you're done." : "";
+  const pause = lead ? ' <break time="300ms"/> ' : "";
+  return step("ask", `${said(ack)}${xml(lead)}${pause}${xml(person.questions[index])}`, `q${index}`, {
     q: String(index),
-    question: person.questions[index],
-    from: person.from_name,
+    asked: [reply(ack), lead, person.questions[index]].filter(Boolean).join(" "),
   });
+}
+
+/** The model's own question (a follow-up or a check-back), still on agenda question `index`. */
+function followUp(index: number, text: string, f: number): Step {
+  return step("ask", xml(text), `q${index}`, { q: String(index), f: String(f), asked: text });
 }
 
 function greeting(person: Person, tries = 0) {
@@ -163,7 +175,12 @@ export async function handleFlowStep(event: FlowEvent): Promise<Step> {
   const match = /^q(\d+)$/.exec(stage);
   if (match) {
     const index = Number(match[1]);
-    if (index + 1 < person.questions.length) return ask(person, index + 1, attrs.ack);
+    const decision = attrs.decision ?? "-";
+    const f = Number(attrs.f ?? 0) || 0;
+    if ((decision === "follow_up" || decision === "clarify") && reply(attrs.ack)) {
+      return followUp(index, reply(attrs.ack), f + 1);
+    }
+    if (decision !== "end" && index + 1 < person.questions.length) return ask(person, index + 1, attrs.ack);
     await finish(callId, person, "done");
     return step("end", `${said(attrs.ack)}${closing(person)}`, "bye");
   }
@@ -171,18 +188,32 @@ export async function handleFlowStep(event: FlowEvent): Promise<Step> {
   return step("end", "Goodbye.", "bye");
 }
 
-/** Lex hands us the words for one answer: store them and think of a short reply, at the same time. */
+/** Best guess first, then up to two other hearings Lex offered. */
+export function hearings(event: Pick<LexEvent, "inputTranscript" | "transcriptions">): string[] {
+  const all = [event.inputTranscript, ...(event.transcriptions ?? []).map((t) => t.transcription)]
+    .map((t) => (t ?? "").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+  return [...new Set(all)].slice(0, 3);
+}
+
+/**
+ * Lex hands us the words for one answer. The brain reads the whole call so far, decides what to say next,
+ * and may correct an earlier answer; the flow step then speaks it.
+ */
 export async function handleLexAnswer(event: LexEvent) {
   const attrs = { ...(event.sessionState.sessionAttributes ?? {}) };
-  const transcript = (event.inputTranscript ?? "").trim();
-  const question = attrs.question && attrs.question !== "-" ? attrs.question : "";
-  const [, ack] = await Promise.all([
-    attrs.callId && question
-      ? saveAnswer(attrs.callId, question, transcript).catch((e) => console.error("save answer failed", e))
-      : undefined,
-    acknowledge(question, transcript, attrs.from === "-" ? "" : (attrs.from ?? "")),
-  ]);
-  attrs.ack = ack || "-";
+  const index = Number(attrs.q);
+  attrs.ack = "-";
+  attrs.decision = "-";
+  if (attrs.callId && Number.isInteger(index) && index >= 0) {
+    try {
+      const turn = await converse(attrs, index, hearings(event));
+      attrs.ack = turn.say || "-";
+      attrs.decision = turn.decision;
+    } catch (e) {
+      console.error("answer turn failed", e);
+    }
+  }
   return {
     sessionState: {
       sessionAttributes: attrs,
@@ -192,13 +223,29 @@ export async function handleLexAnswer(event: LexEvent) {
   };
 }
 
-async function saveAnswer(callId: string, question: string, transcript: string) {
-  const { data, error } = await db().from("calls").select("answers").eq("id", callId).maybeSingle();
-  if (error) throw new Error(`saveAnswer: ${error.message}`);
-  const answers = ((data as { answers?: { question: string }[] } | null)?.answers ?? []).filter(
-    (a) => a.question !== question,
-  );
-  await patchCall(callId, { answers: [...answers, { question, transcript }] });
+async function converse(attrs: Record<string, string>, index: number, heard: string[]) {
+  const [call, person] = await Promise.all([getCall(attrs.callId), personFor(attrs, false)]);
+  if (!call || !person || index >= person.questions.length) throw new Error("answer for an unknown call");
+  const now = new Date().toISOString();
+  const turns: Turn[] = [...(call.turns ?? [])];
+  const asked = attrs.asked && attrs.asked !== "-" ? attrs.asked : person.questions[index];
+  turns.push({ who: "caller", text: asked, at: now });
+  if (heard[0]) turns.push({ who: "person", text: heard[0], at: now });
+
+  const result = await nextTurn({
+    person,
+    index,
+    followUps: Number(attrs.f ?? 0) || 0,
+    turns,
+    answers: call.answers ?? [],
+    heard,
+  });
+  if (result.decision === "end" && result.say) turns.push({ who: "caller", text: result.say, at: now });
+  await patchCall(call.id, {
+    answers: mergeAnswers(person.questions, call.answers ?? [], index, heard[0] ?? "", result),
+    turns: turns.slice(-80),
+  });
+  return result;
 }
 
 /**

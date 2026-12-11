@@ -1,5 +1,5 @@
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
-import type { Answer, Call, Person } from "../../src/lib/types.ts";
+import type { Answer, Call, Person, Turn } from "../../src/lib/types.ts";
 import { db, getCall, getPerson, moveCall, patchCall } from "./db.ts";
 import { trackServer } from "./analytics.ts";
 import { env } from "./env.ts";
@@ -20,6 +20,10 @@ type Assessment = {
 const INSTRUCTIONS = `You write the short report a family member reads after an automated check-in phone call with someone they care about.
 Write for the family member, about the person, in plain warm English, third person, using the person's first name.
 Be faithful to what was said. Never invent facts. If an answer is empty, it means they said nothing.
+The words come from speech-to-text, which can mishear or cut words. Each question shows the words heard and,
+when the call understood it, the meaning. Trust the meaning and the full conversation over the raw words,
+and when the person corrected something, trust the correction. If an answer is still unclear, say it was unclear;
+never turn an unclear answer into a good one.
 Return ONLY a JSON object with these keys:
 - "summary": two sentences at most, the most useful things to know (how they are, anything they need).
 - "mood": integer 1 (very low) to 5 (great), from what they said and how they said it.
@@ -28,7 +32,7 @@ Return ONLY a JSON object with these keys:
 - "flags": up to 4 very short phrases (3 words max each) for things the family should notice, or [].
 - "change_note": one short sentence comparing today with the recent calls listed (for example "More tired than usual" or "Mood steady"), or "" if there are no recent calls.`;
 
-async function assess(person: Person, answers: Answer[], history: Call[]): Promise<Assessment> {
+async function assess(person: Person, answers: Answer[], turns: Turn[], history: Call[]): Promise<Assessment> {
   const recent = history
     .map((c) => `- ${c.created_at.slice(0, 10)}: mood ${c.mood ?? "?"}/5, ${c.summary ?? ""}`)
     .join("\n");
@@ -36,8 +40,14 @@ async function assess(person: Person, answers: Answer[], history: Call[]): Promi
     `Person: ${person.name}. The family member who set up the calls: ${person.from_name}.`,
     person.notes ? `Context from the family: ${person.notes}` : "",
     "",
-    "Today's call:",
-    ...answers.map((a) => `Q: ${a.question}\nA: ${a.transcript || "(no answer)"}`),
+    "Today's call, question by question:",
+    ...answers.map(
+      (a) =>
+        `Q: ${a.question}\nHeard: ${a.transcript || "(no answer)"}${a.meaning ? `\nMeaning: ${a.meaning}` : ""}`,
+    ),
+    "",
+    turns.length ? "The whole conversation:" : "",
+    ...turns.map((t) => `${t.who === "caller" ? "CheckIn Call" : person.name}: ${t.text}`),
     "",
     recent ? `Recent calls, newest first:\n${recent}` : "Recent calls: none (this is the first).",
   ]
@@ -89,7 +99,7 @@ export async function processCall(callId: string) {
 
     const heard = answers.some((a) => a.transcript);
     const result: Assessment = heard
-      ? await assess(person, answers, (history ?? []) as Call[])
+      ? await assess(person, answers, claimed.turns ?? [], (history ?? []) as Call[])
       : {
           summary: `${person.name} answered the call but didn't say anything we could hear.`,
           mood: 3,
@@ -99,7 +109,11 @@ export async function processCall(callId: string) {
           change_note: "",
         };
 
-    const safety = safetyFlags(answers.map((a) => a.transcript ?? "").join(" "));
+    const spoken = [
+      ...answers.map((a) => a.transcript ?? ""),
+      ...(claimed.turns ?? []).filter((t) => t.who === "person").map((t) => t.text),
+    ];
+    const safety = safetyFlags(spoken.join(" \n "));
     if (safety.length) {
       result.concern = "urgent";
       result.flags = [...new Set([...safety, ...result.flags])].slice(0, 4);

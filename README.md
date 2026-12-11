@@ -13,8 +13,10 @@ Built for the AWS Builder Center hackathon *Amplify Your Ideas* (tag `#commercia
 
 - **Check-ins on any phone.** Add up to 5 people, pick a ready-made check-in (elderly parent, college
   student, home after surgery, lone worker) or write your own questions, and choose the days and time.
-- **A real conversation.** After each answer the caller hears a short reply ("Five hours, got it. Thanks for
-  telling me.") before the next question, in a natural generative voice.
+- **A real conversation.** An AI reads the whole call at every turn. It replies to what they actually said, asks
+  a gentle follow-up when something is wrong, checks back when it isn't sure what it heard ("Are you feeling great
+  today, or not so great?"), and fixes an earlier answer when they correct themselves. Your questions stay the
+  agenda and follow-ups are capped, so calls stay short.
 - **A summary after every call.** Mood, energy, what they said, and how today compares with their usual.
 - **Alerts that matter.** An urgent email when someone mentions a fall, chest pain, trouble breathing or
   self-harm, and a missed-call alert after the retries run out. Text alerts are built and waiting on carrier
@@ -34,8 +36,10 @@ Browser ──► Next.js 16 on AWS Amplify Gen 3 (hosting, sign-in, Postgres wi
 EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
                                    ├─► Amazon Connect: places the call; the contact flow asks the
                                    │      Lambda what to do at every turn (consent, keypad, questions)
-                                   ├─► Amazon Lex V2: each spoken answer to text (no audio stored)
-                                   ├─► Amazon Bedrock (Nova Micro): the short reply after each answer
+                                   ├─► Amazon Lex V2 (neural speech model): each spoken answer to text,
+                                   │      with alternate hearings (no audio stored)
+                                   ├─► Amazon Bedrock (Claude Haiku): each turn of the conversation
+                                   │      (reply, follow-up, check-back, corrections), worker/src/brain.ts
                                    ├─► Amazon Bedrock (Nova 2 Lite): summary, mood, concern, change from usual
                                    ├─► Amazon SES: summary emails, alerts and sign-in codes
                                    └─► AWS End User Messaging: text alerts (WhatsApp for Nigeria)
@@ -49,7 +53,12 @@ Stripe ──► checkin-call-billing (Lambda function URL) ──► credits ad
 - "Call now" inserts a queued row. The worker picks it up within a minute.
 - The first call asks for consent (press 1 to agree, 2 to stop all calls). Later calls ask "press 1 when you're
   ready", so voicemail never counts as a check-in.
-- Safety words (a fall, chest pain, trouble breathing, self-harm) mark a call urgent regardless of the model.
+- Safety words (a fall, chest pain, trouble breathing, self-harm) mark a call urgent regardless of the model, and
+  the call answers them with a fixed reply instead of the model.
+- Every turn is stored in `calls.turns`. `calls.answers` keeps the words heard per question and, in `meaning`, what
+  the person meant after any correction. Summaries and emails use the meaning.
+- Try the conversation without a phone: `cd worker && AWS_REGION=us-east-1 npx tsx scripts/talk.ts` (scripted
+  scenarios, or `--chat` to type answers). `BRAIN_MODEL_ID` switches the model.
 - Abuse guards: free credits only for verified emails and once per email, no premium-rate numbers, and no
   dodging a charge by deleting a person or changing their number mid-call.
 
@@ -103,10 +112,10 @@ registered sending number (`SMS_FROM` on the worker) or, for WhatsApp, a linked 
 ## Cost
 
 Hosting and the database fit the Amplify free tier. A phone number is about $0.90 a month. An answered minute
-costs about 6 cents all in (Connect, Lex, both Bedrock models and email) and sells for one credit, 20 cents, a
-70% margin. The admin page shows the margin live and warns when a price change drops it below 70%. A family
-checking on one person with a 2-minute call every day pays about $12 a month in credits; it costs about $4 to
-serve.
+costs about 7 cents all in (Connect, Lex, Bedrock on every turn plus the summary, and email) and sells for one
+credit, 20 cents, a 65% margin. The conversation model is about 1 cent of that (about 1,800 tokens in and 120 out
+per turn on Claude Haiku). The admin page shows the margin live and warns when it is below 70%. A family checking
+on one person with a 2-minute call every day pays about $12 a month in credits; it costs about $4.20 to serve.
 
 ## Not an emergency service
 

@@ -28,8 +28,8 @@ export default function Privacy() {
       <Section title="What we keep about the people you add">
         <p>
           Their name, phone number, the questions you chose, the days and time of their calls, and their time zone.
-          For each call we keep whether it was answered, the text of their answers, a short summary, a mood score and
-          a concern level.
+          For each call we keep whether it was answered, the text of the conversation and their answers, a short
+          summary, a mood score and a concern level.
         </p>
         <p>
           Before the first check-in, the call says who set it up and asks them to agree. Pressing 2 declines, which

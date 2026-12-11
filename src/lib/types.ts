@@ -23,7 +23,11 @@ export type Person = {
   created_at: string;
 };
 
-export type Answer = { question: string; transcript?: string };
+/** `transcript` is the words heard for this question; `meaning` is what they meant, after any correction. */
+export type Answer = { question: string; transcript?: string; meaning?: string };
+
+/** One line of the spoken conversation: "caller" is CheckIn Call, "person" is who we phoned. */
+export type Turn = { who: "caller" | "person"; text: string; at: string };
 
 export type CallStatus =
   | "queued"
@@ -50,6 +54,7 @@ export type Call = {
   answered_at: string | null;
   ended_at: string | null;
   answers: Answer[];
+  turns: Turn[];
   summary: string | null;
   mood: number | null;
   energy: number | null;

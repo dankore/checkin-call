@@ -15,8 +15,9 @@ So I stopped trying to build another app. I built a phone call.
 
 CheckIn Call places scheduled check-in calls to anyone you care about. You choose who to call, which days, what
 time, and what to ask. Their phone rings. A friendly voice says who set up the call and asks them to press 1. Then
-it asks your questions, one at a time, and they just talk. After each answer it replies like a person would
-("Five hours, got it. Thanks for telling me.") and moves on.
+it asks your questions, one at a time, and they just talk. It listens like a person would. If they say they're
+not feeling great, it says it's sorry and asks what's bothering them. If it isn't sure what it heard, it checks.
+If they say "no, no, I meant I'm NOT fine" two questions later, it corrects what it wrote down.
 
 A minute after they hang up, you get an email: how they sound, what they said, and anything that needs you. If
 they mention a fall, chest pain, trouble breathing, or hurting themselves, you get an urgent alert right away. If
@@ -51,12 +52,22 @@ Lambda, "what now?" The Lambda answers: play the consent message, wait for a key
 goodbye. Each spoken answer goes through **Amazon Lex**, which turns it into text during the call. No audio is ever
 stored. Only the words.
 
-My first test calls felt like a robot reading a form: answer, silence, next question. So after every answer a
-tiny **Bedrock** model (Nova Micro) writes one short, warm reply, and the call speaks it before the next
-question. It costs a fraction of a cent and it is the difference between a survey and a conversation. If the
-model is slow, the call says a plain "thank you" instead, so nobody waits on hold.
+My first test calls felt like a robot reading a form. Then I took one myself. It asked how I was feeling, I said
+"not great", and it answered "I'm glad you're feeling great." When I said "no, no, no, I'm not feeling great",
+it thanked me and hung up. Speech-to-text had dropped the word "not", and the little model that wrote each reply
+only ever saw one answer at a time, with no way to go back.
 
-When the call ends, **Amazon Bedrock** (Nova 2 Lite) reads the answers and the last ten summaries and writes the
+So the call got a brain. After every answer, **Amazon Bedrock** (Claude Haiku) reads the whole conversation so far,
+your questions, and everything it has understood, and decides what to do next: acknowledge and move on, ask one
+gentle follow-up ("I'm sorry. What's been bothering you?"), check back when it isn't sure ("Are you feeling great
+today, or not so great?"), fix an earlier answer the person corrected, or end the call. Lex now uses its neural
+speech model and passes along the other ways it could have heard an answer. When those disagree about a "not",
+the code tells the model to ask instead of guessing, and never lets it record the happy version. Your questions
+stay the agenda, and follow-ups are capped, so a call stays short. Safety words still skip the model entirely.
+If the model is slow, the call says a plain "thank you" and moves on, so nobody waits on hold.
+
+When the call ends, **Amazon Bedrock** (Nova 2 Lite) reads the corrected answers, the full conversation and the
+last ten summaries and writes the
 report: two sentences, a mood from 1 to 5, an energy level, and a concern level. A plain safety-word check runs on
 top of the model. If someone says "I fell," the call is urgent no matter what the model thinks. **Amazon SES**
 sends the email. Text alerts through **AWS End User Messaging** are built too, switched on country by country
@@ -73,7 +84,7 @@ Every credit lives in a ledger in Postgres: the trial, each purchase, each call,
 the sum of its rows, so any number on the screen can be traced back to what caused it. The same database
 blocks the obvious tricks: one free trial per email, no premium-rate numbers, and no deleting a person halfway
 through a call to dodge the charge. An admin page shows every account, the usage, and the margin per minute,
-and it turns red if a price change drops the margin below 70%.
+and it turns red when the margin drops below 70%.
 
 ## The aha moment
 
@@ -113,12 +124,13 @@ Moving the count limits into triggers fixed it, and the policies became one line
 | Phone number | About $0.90 a month |
 | Call minutes (Connect) | About 3 cents a minute |
 | Lex speech to text | 0.4 cents per answer |
-| Bedrock replies and summary | Well under a cent per call |
-| **All in, per answered minute** | **About 6 cents** |
+| Bedrock conversation (every turn) and summary | About 1 cent a minute |
+| **All in, per answered minute** | **About 7 cents** |
 
 A family that checks on one person with a 2-minute call every day uses about 60 credits a month, which is $12.
-Serving it costs about $4. That is a 70% margin on a product that runs on a free-tier web app and a single
-Lambda function.
+Serving it costs about $4.20. That is a 65% margin on a product that runs on a free-tier web app and a single
+Lambda function. The conversation costs about a cent a minute more than a scripted call, and it is the part
+people notice.
 
 Twelve dollars a month to hear from your mother every morning. That is the case for CheckIn Call.
 
