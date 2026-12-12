@@ -45,11 +45,17 @@ export function dollars(cents: number): string {
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
 
-/** A typical check-in is 2 to 3 minutes, so about 3 credits on US and UK numbers. */
-export function callsLeft(credits: number): number {
-  return Math.max(0, Math.floor(credits / 3));
+/** Remaining answered calls in the current plan period. */
+export function callsLeft(calls: number): number {
+  return Math.max(0, Math.floor(calls));
 }
 
 export function creditsText(n: number): string {
-  return `${n.toLocaleString("en-US")} ${Math.abs(n) === 1 ? "credit" : "credits"}`;
+  return `${n.toLocaleString("en-US")} ${Math.abs(n) === 1 ? "call" : "calls"}`;
+}
+
+export function planLabel(planId: string): string {
+  if (planId === "trial") return "Free trial";
+  if (planId === "none") return "No plan";
+  return planId.charAt(0).toUpperCase() + planId.slice(1);
 }

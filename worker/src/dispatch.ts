@@ -3,7 +3,7 @@ import { countryForPhone } from "../../src/lib/countries.ts";
 import { nextCallAt } from "../../src/lib/schedule.ts";
 import type { Call, Person } from "../../src/lib/types.ts";
 import { removeDeletedAccounts, syncAccounts } from "./accounts.ts";
-import { canAfford, chargeUncharged, grantMissingTrials, notifyOutOfCredits } from "./credits.ts";
+import { canAfford, chargeUncharged, expireStaleTrials, grantMissingTrials, notifyOutOfCredits } from "./credits.ts";
 import { db, getPerson, moveCall } from "./db.ts";
 import { env } from "./env.ts";
 import { sendPendingCodes } from "./texts.ts";
@@ -15,7 +15,17 @@ const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000).toISOString(
 
 /** Runs every minute: plan scheduled calls, clean up stuck ones, dial what's due, then account housekeeping. */
 export async function tick() {
-  const steps = [sendPendingCodes, planScheduled, sweepStuck, dialDue, chargeUncharged, removeDeletedAccounts, syncAccounts, grantMissingTrials];
+  const steps = [
+    sendPendingCodes,
+    planScheduled,
+    sweepStuck,
+    dialDue,
+    chargeUncharged,
+    removeDeletedAccounts,
+    syncAccounts,
+    grantMissingTrials,
+    expireStaleTrials,
+  ];
   const failed: unknown[] = [];
   for (const step of steps) {
     try {
@@ -138,7 +148,7 @@ async function dialDue() {
     if (!(await canAfford(person))) {
       const skipped = await moveCall(call.id, ["queued"], {
         status: "skipped",
-        error: "Out of credits. Add credits and calls start again at the next time slot.",
+        error: "Plan limit reached. Pick a plan and calls start again at the next time slot.",
       });
       if (skipped) await notifyOutOfCredits(person, call);
       continue;

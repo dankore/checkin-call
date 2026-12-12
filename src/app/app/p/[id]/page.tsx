@@ -89,7 +89,7 @@ export default function PersonPage() {
   const next =
     person.next_call_at ?? nextCallAt(person.days, person.call_time.slice(0, 5), person.timezone)?.toISOString();
   const declined = person.consent_status === "declined";
-  const broke = credits !== null && credits.available < 1;
+  const broke = credits !== null && !credits.can_call;
 
   return (
     <div className="space-y-6">
@@ -127,9 +127,10 @@ export default function PersonPage() {
         {message && <p className="mt-3 rounded-xl bg-ok-soft px-4 py-3 text-sm text-ok">{message}</p>}
         {broke && !declined && (
           <p className="mt-3 rounded-xl bg-warm-soft px-4 py-3 text-sm">
-            You’re out of credits, so calls to {person.name} are paused. The schedule is kept.{" "}
-            <Link href="/app/settings/credits" className="font-semibold underline">
-              Add credits
+            Calls to {person.name} are paused because your trial or plan has no answered calls left. The schedule is
+            kept.{" "}
+            <Link href="/app/settings/billing" className="font-semibold underline">
+              See plans
             </Link>
           </p>
         )}

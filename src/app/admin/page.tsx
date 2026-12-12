@@ -38,19 +38,20 @@ type CountryRow = {
 
 type BillingSettings = {
   trial_credits: number;
+  trial_days: number;
   cost_cents_per_minute: number;
-  credit_price_cents: number;
   max_call_minutes: number;
+  plans: { id: string; name: string; calls: number; price_cents: number }[];
   updated_at: string;
 };
 
 type Billing = {
   settings: BillingSettings;
-  sold: number;
+  subscribers?: number;
+  trialing?: number;
   revenue_cents: number;
-  reversed: number;
-  given: number;
-  used: number;
+  calls_used?: number;
+  used?: number;
   used_minutes: number;
   outstanding: number;
   unmatched: { id: number; stripe_ref: string; email: string | null; credits: number | null; amount_cents: number | null; reason: string; created_at: string }[];
@@ -128,14 +129,14 @@ export default function AdminPage() {
         ["Calls, 30 days", String(sum(o.calls_30d)), `${o.calls_30d.no_answer ?? 0} missed, ${o.calls_30d.failed ?? 0} failed`],
         ["Talk time, 30 days", `${o.minutes_30d} min`, `About ${usd(o.minutes_30d * cost)} in call minutes`],
         ["Urgent alerts, 30 days", String(o.urgent_30d)],
-        ["Sales", usd(b.revenue_cents), `${b.sold} credits sold, ${b.reversed} taken back by refunds`],
+        ["Sales", usd(b.revenue_cents), `${b.subscribers ?? 0} subscribers, ${b.trialing ?? 0} on free trial`],
         [
-          "Margin per paid minute",
-          `${Math.round((1 - cost / b.settings.credit_price_cents) * 100)}%`,
-          `${usd(b.settings.credit_price_cents)} a credit against about ${cost}¢ a minute in AWS costs`,
+          "Cost per answered minute",
+          `${cost}¢`,
+          "Connect, Lex, Bedrock and email. Plans are priced for adoption, not a high margin.",
         ],
-        ["Credits used", String(b.used), `${b.used_minutes} min billed, about ${usd(b.used_minutes * cost)} in AWS costs`],
-        ["Credits held by accounts", String(b.outstanding), `${b.given} given free so far (trials and admin gifts)`],
+        ["Answered calls used", String(b.calls_used ?? b.used ?? 0), `${b.used_minutes} min talked, about ${usd(b.used_minutes * cost)} in AWS costs`],
+        ["Calls left on accounts", String(b.outstanding), "Unused answered-call allowance this period"],
       ]
     : [];
 
@@ -354,20 +355,17 @@ function Unmatched({ rows, onChanged }: { rows: Billing["unmatched"]; onChanged:
   );
 }
 
-const FIELDS: { key: keyof BillingSettings; label: string; hint: string; step: string }[] = [
-  { key: "trial_credits", label: "Free credits on sign-up", hint: "Given once per email address", step: "1" },
-  { key: "credit_price_cents", label: "Price of a credit, in cents", hint: "What buyers pay per credit; Stripe prices must match", step: "1" },
+const FIELDS: { key: "trial_credits" | "trial_days" | "cost_cents_per_minute" | "max_call_minutes"; label: string; hint: string; step: string }[] = [
+  { key: "trial_credits", label: "Free trial calls", hint: "Answered calls in the free month, once per email", step: "1" },
+  { key: "trial_days", label: "Free trial days", hint: "How long the free trial lasts", step: "1" },
   { key: "cost_cents_per_minute", label: "AWS cost a minute, in cents", hint: "Connect voice, phone line and AI together", step: "0.5" },
-  { key: "max_call_minutes", label: "Longest call, in minutes", hint: "Calls are charged up to this", step: "1" },
+  { key: "max_call_minutes", label: "Longest call, in minutes", hint: "Soft stop so one call can’t burn the month", step: "1" },
 ];
 
 function BillingEditor({ settings, onSaved }: { settings: BillingSettings; onSaved: () => void }) {
   const [form, setForm] = useState(() => Object.fromEntries(FIELDS.map((f) => [f.key, String(settings[f.key])])) as Record<string, string>);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
-  const price = Number(form.credit_price_cents);
-  const cost = Number(form.cost_cents_per_minute);
-  const margin = price > 0 ? Math.round((1 - cost / price) * 100) : 0;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -383,11 +381,21 @@ function BillingEditor({ settings, onSaved }: { settings: BillingSettings; onSav
 
   return (
     <section>
-      <h2 className="font-display text-3xl font-medium">Prices and limits</h2>
+      <h2 className="font-display text-3xl font-medium">Trial and limits</h2>
       <p className="mt-1 text-ink-2">
-        One credit is one answered minute on a 1-credit country. Changing the price here doesn’t change Stripe: the
-        packs keep their Stripe prices.
+        One answered call uses one slot on the plan. Stripe prices live on the subscription payment links; change those
+        in Stripe if you change plan prices.
       </p>
+      <ul className="card mt-5 divide-y divide-line">
+        {(settings.plans ?? []).map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
+            <span className="font-semibold">{p.name}</span>
+            <span className="text-sm text-muted">
+              {p.calls} calls · ${(p.price_cents / 100).toFixed(2)}/mo
+            </span>
+          </li>
+        ))}
+      </ul>
       <form onSubmit={save} className="card mt-5 grid gap-5 p-6 md:grid-cols-2 xl:grid-cols-4">
         {FIELDS.map((f) => (
           <label key={f.key} className="block">
@@ -405,9 +413,7 @@ function BillingEditor({ settings, onSaved }: { settings: BillingSettings; onSav
           </label>
         ))}
         <div className="flex flex-wrap items-center justify-between gap-4 md:col-span-2 xl:col-span-4">
-          <p className={`text-sm font-semibold ${margin < 70 ? "text-urgent" : "text-ok"}`}>
-            Margin per paid minute: {margin}%{margin < 70 ? ", below the 70% target" : ""}
-          </p>
+          <p className="text-sm font-semibold text-muted">Adoption first: keep monthly prices low even if margin is thin.</p>
           <div className="flex items-center gap-3">
             {message && (
               <span role={message.tone === "error" ? "alert" : "status"} className={`text-sm ${message.tone === "error" ? "text-urgent" : "text-ok"}`}>

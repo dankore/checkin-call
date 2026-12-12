@@ -65,8 +65,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (!claimed.error && (claimed.data as number) > 0) ({ data, error } = await db.rpc("my_credits"));
     }
     if (error) return null;
-    setCredits(data as Credits);
-    return data as Credits;
+    const raw = data as Credits;
+    const normalized: Credits = {
+      ...raw,
+      can_call: raw.can_call ?? raw.available > 0,
+      plan: raw.plan ?? { id: "none", status: "none", calls_included: 0, period_start: null, period_end: null },
+      settings: {
+        trial_credits: raw.settings?.trial_credits ?? 4,
+        trial_days: raw.settings?.trial_days ?? 30,
+        max_call_minutes: raw.settings?.max_call_minutes ?? 4,
+        cost_cents_per_minute: raw.settings?.cost_cents_per_minute,
+        plans: raw.settings?.plans ?? [],
+      },
+    };
+    setCredits(normalized);
+    return normalized;
   }, []);
   const userId = user?.id;
   useEffect(() => {

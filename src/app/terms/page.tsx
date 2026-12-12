@@ -27,21 +27,22 @@ export default function Terms() {
         </p>
       </Section>
 
-      <Section title="Credits and payment">
+      <Section title="Plans and payment">
         <p>
-          Calls are paid for with credits. One credit covers one answered minute to a US, Canada or UK number; other
-          countries use more credits a minute, as shown in the app. Minutes are rounded up, and a call stops at 5
-          minutes. Calls nobody answers, calls that are declined, and calls that fail on our side use no credits.
+          CheckIn Call is sold as a monthly subscription. Only answered check-in calls count toward your plan.
+          Calls nobody answers, calls that are declined, and calls that fail on our side are free. Each call stops
+          around the length shown in the app.
         </p>
         <p>
-          New accounts get free credits once, enough for about 3 calls. One free trial per person: a second account
-          with the same email address gets none. Bought credits never expire. You can schedule as many calls as you
-          like, but a call only goes out while you have credits; when they run out, calls pause and we email you.
+          New accounts get a free trial once: one month with one answered call a week. One free trial per person: a
+          second account with the same email address gets none. No card is required for the trial. You can schedule
+          as many people as the account allows, but a call only goes out while your trial or paid plan still has
+          answered calls left and has not ended; when it runs out, calls pause and we email you.
         </p>
         <p>
-          Payments are one-time, in US dollars, handled by Stripe. We never charge you automatically. Unused credits
-          bought in the last 30 days can be refunded: email us. A refund or card dispute removes the credits it paid
-          for. Free credits have no cash value. Prices may change, but never for credits you already hold.
+          Paid plans renew monthly in US dollars through Stripe until you cancel. Unused calls do not roll over.
+          Cancel anytime by emailing us; you keep what is left in the current period. A refund or card dispute may
+          end the plan early. Free trial calls have no cash value. Prices may change for future periods.
         </p>
         <p>
           An account can have up to 100 people and up to 20 Call now calls a day, to keep the service safe for
@@ -53,9 +54,8 @@ export default function Terms() {
         <p>
           You can choose to get your alerts by text as well as email, at your own mobile number only. In Nigeria they
           come by WhatsApp. You confirm the number with a code first. How many texts you get depends on your
-          check-ins and the option you pick: urgent and missed calls only, or a note after every check-in. Each text
-          uses credits, shown in the app before you turn texts on; a long one can count as two. If you run out of
-          credits, texts stop and emails still arrive.
+          check-ins and the option you pick: urgent and missed calls only, or a note after every check-in. Text
+          alerts are included with your plan. Emails still arrive if texts are off or fail.
         </p>
         <p>
           Message and data rates may apply. Reply STOP to any text to stop them, and HELP for help, or turn them off

@@ -121,7 +121,7 @@ const CHECKS: Record<string, string> = {
 
 const TEXTS: [string, string][] = [
   ["texts are not available", "Texts to that country are coming soon."],
-  ["add credits before turning on texts", "Add credits first. Each text uses credits."],
+  ["add credits before turning on texts", "Confirm your plan first, then try texts again."],
   ["too many codes today", "That's too many codes for today. Try again tomorrow."],
   ["confirm your number first", "Confirm your number with the code first."],
 ];

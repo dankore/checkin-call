@@ -79,7 +79,16 @@ export type Alert = {
   created_at: string;
 };
 
-export type CreditKind = "trial" | "admin" | "call" | "text" | "purchase" | "refund" | "dispute";
+export type CreditKind =
+  | "trial"
+  | "admin"
+  | "call"
+  | "text"
+  | "purchase"
+  | "period"
+  | "cancel"
+  | "refund"
+  | "dispute";
 
 export type TextMode = "off" | "alerts" | "all";
 
@@ -96,13 +105,38 @@ export type CreditEntry = {
   created_at: string;
 };
 
-export type CreditPack = { id: string; credits: number; price_cents: number; url: string | null };
+export type PlanOffer = {
+  id: string;
+  name: string;
+  calls: number;
+  price_cents: number;
+  price_id?: string | null;
+  url: string | null;
+  link_id?: string | null;
+};
+
+export type AccountPlan = {
+  id: string;
+  status: "none" | "trialing" | "active" | "canceled" | "expired" | "past_due";
+  calls_included: number;
+  period_start: string | null;
+  period_end: string | null;
+};
 
 export type Credits = {
+  /** Answered calls left in the current period. */
   balance: number;
-  /** The balance less credits set aside for calls ringing right now. */
+  /** Balance less holds for calls ringing right now. */
   available: number;
   trial_claimed: boolean;
-  settings: { trial_credits: number; credit_price_cents: number; max_call_minutes: number; packs: CreditPack[] };
+  can_call: boolean;
+  plan: AccountPlan;
+  settings: {
+    trial_credits: number;
+    trial_days: number;
+    max_call_minutes: number;
+    cost_cents_per_minute?: number;
+    plans: PlanOffer[];
+  };
   history: CreditEntry[];
 };

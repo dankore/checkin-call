@@ -28,7 +28,7 @@ const FILTERS = [
   { id: "using", label: "Calling someone" },
   { id: "idle", label: "Not set up" },
   { id: "urgent", label: "Urgent alerts" },
-  { id: "broke", label: "Out of credits" },
+  { id: "broke", label: "No calls left" },
 ] as const;
 type Filter = (typeof FILTERS)[number]["id"];
 
@@ -115,7 +115,7 @@ function Accounts() {
         <table className="w-full min-w-[62rem] text-left text-sm">
           <thead className="text-muted">
             <tr>
-              {["Account", "Joined", "Credits", "People", "Calls, 30 days", "Last call", "Urgent, 30 days"].map((h) => (
+              {["Account", "Joined", "Calls left", "People", "Calls, 30 days", "Last call", "Urgent, 30 days"].map((h) => (
                 <th key={h} className="px-5 py-3 font-semibold">
                   {h}
                 </th>

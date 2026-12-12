@@ -65,22 +65,24 @@ export default function Dashboard() {
         )}
       </div>
 
-      {credits && people.length > 0 && credits.balance < 3 && (
+      {credits && people.length > 0 && (!credits.can_call || credits.balance <= 1) && (
         <div
           className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 ${
-            credits.balance <= 0 ? "border-urgent/30 bg-urgent-soft" : "border-warm/40 bg-warm-soft"
+            !credits.can_call ? "border-urgent/30 bg-urgent-soft" : "border-warm/40 bg-warm-soft"
           }`}
         >
           <div>
-            <p className="font-semibold">{credits.balance <= 0 ? "Out of credits: calls are paused" : "Credits are running low"}</p>
+            <p className="font-semibold">
+              {!credits.can_call ? "Calls are paused" : "Your plan is running low"}
+            </p>
             <p className="mt-1 text-sm text-ink/80">
-              {credits.balance <= 0
-                ? "Scheduled calls won’t go out until you add credits. Schedules are kept."
-                : `${creditsText(credits.balance)} left, about one more call. Add credits so check-ins keep going.`}
+              {!credits.can_call
+                ? "Scheduled calls won’t go out until you pick a plan. Schedules are kept."
+                : `${creditsText(credits.balance)} left this period. Upgrade so check-ins keep going.`}
             </p>
           </div>
-          <Link href="/app/settings/credits" className="btn-primary px-4 py-2 text-sm">
-            Add credits
+          <Link href="/app/settings/billing" className="btn-primary px-4 py-2 text-sm">
+            See plans
           </Link>
         </div>
       )}

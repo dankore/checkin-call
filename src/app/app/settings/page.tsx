@@ -27,16 +27,16 @@ export default function SettingsHome() {
 
       <div className="grid items-start gap-7 lg:grid-cols-2">
         <div className="space-y-7">
-          <SettingsGroup title="Credits">
+          <SettingsGroup title="Plan">
             <SettingsLink
-              href="/app/settings/credits"
-              title={credits ? creditsText(credits.balance) : "Credits"}
+              href="/app/settings/billing"
+              title={credits ? creditsText(credits.balance) : "Plan"}
               body={
                 !credits
-                  ? "Balance, buy more, history"
-                  : credits.balance <= 0
-                    ? "Out of credits. Calls are paused."
-                    : `About ${callsLeft(credits.balance)} calls left. Buy more or see history.`
+                  ? "Trial, monthly plans, history"
+                  : !credits.can_call
+                    ? "Calls are paused. Pick a plan."
+                    : `${callsLeft(credits.balance)} left this period. Change plan or see history.`
               }
             />
             <SettingsLink href="/app/settings/texts" title="Text alerts" body="Get alerts by text too, or WhatsApp in Nigeria" />

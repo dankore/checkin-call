@@ -107,8 +107,8 @@ export function AccountMenu({
           <Item href="/app/new" icon="add">
             Add someone
           </Item>
-          <Item href="/app/settings/credits" icon="coin">
-            <span className="flex-1">Credits</span>
+          <Item href="/app/settings/billing" icon="coin">
+            <span className="flex-1">Plan</span>
             {credits !== undefined && (
               <span className={`tabular-nums text-sm ${credits <= 0 ? "text-urgent" : "text-muted"}`}>{credits.toLocaleString("en-US")}</span>
             )}

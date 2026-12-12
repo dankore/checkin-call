@@ -44,16 +44,16 @@ const TRUST = [
 ];
 
 const PLANS = [
-  { name: "Free trial", price: "Free", credits: 10, calls: "About 3 calls", popular: false },
-  { name: "Starter", price: "$5", credits: 25, calls: "About 8 calls", popular: false },
-  { name: "Family", price: "$10", credits: 50, calls: "About 16 calls", popular: true },
-  { name: "Plenty", price: "$25", credits: 125, calls: "About 40 calls", popular: false },
+  { name: "Free trial", price: "Free", detail: "1 month", calls: "1 call a week", popular: false },
+  { name: "Weekly", price: "$1.99", detail: "/ month", calls: "5 answered calls", popular: false },
+  { name: "Regular", price: "$3.99", detail: "/ month", calls: "14 answered calls · about 3 a week", popular: true },
+  { name: "Daily", price: "$5.99", detail: "/ month", calls: "32 answered calls · about 1 a day", popular: false },
 ];
 
 const PRICING_FACTS = [
-  "One credit is one answered minute in the US, Canada and UK.",
-  "Missed, declined and failed calls are always free.",
-  "Credits never expire. Pay once, no subscription.",
+  "Sign up and the free trial starts right away. No card needed.",
+  "Only answered check-ins count. Missed and declined calls are free.",
+  "Cancel anytime. Family plan ($9.99) covers about two people daily.",
 ];
 
 export default function Home() {
@@ -190,8 +190,10 @@ export default function Home() {
         {/* Pricing */}
         <section id="pricing" className="shell scroll-mt-16 py-24 sm:py-36">
           <Reveal className="max-w-2xl">
-            <h2 className="text-section">Pay only when they answer.</h2>
-            <p className="text-lead mt-5 text-ink-2">Start with free calls. Top up when you need more. No subscription.</p>
+            <h2 className="text-section">Cheap enough to actually use.</h2>
+            <p className="text-lead mt-5 text-ink-2">
+              One month free when you sign up. Then a small monthly plan based on how often you want them checked on.
+            </p>
           </Reveal>
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {PLANS.map((plan, i) => (
@@ -202,7 +204,7 @@ export default function Home() {
                     {plan.popular && <span className="rounded-full bg-sunken px-2.5 py-1 text-xs font-semibold">Most popular</span>}
                   </div>
                   <p className="mt-4 font-display text-5xl font-medium tabular-nums">{plan.price}</p>
-                  <p className="mt-2 text-ink-2">{plan.credits} credits</p>
+                  <p className="mt-2 text-ink-2">{plan.detail}</p>
                   <p className="text-sm text-muted">{plan.calls}</p>
                   <Link
                     href="/signup"

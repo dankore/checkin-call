@@ -21,8 +21,9 @@ Built for the AWS Builder Center hackathon *Amplify Your Ideas* (tag `#commercia
 - **Alerts that matter.** An urgent email when someone mentions a fall, chest pain, trouble breathing or
   self-harm, and a missed-call alert after the retries run out. Text alerts are built and waiting on carrier
   approval of the sending number.
-- **Pay only for answered calls.** A free trial of 10 credits, then packs of 25, 50 or 125 credits through
-  Stripe. One credit is one answered minute in the US, Canada and the UK. Unanswered calls are free.
+- **Monthly plans, free trial first.** Sign up and get one month free with one answered call a week. Then pick a
+  cheap monthly plan (about $2 to $10) by how often you want them checked on. Only answered calls count.
+  Unanswered calls are free.
 - **Installs like a phone app.** The site is a PWA with phone tab bars and offline support.
 - **Sign in your way.** Email code, Google, or password.
 - **An admin workspace.** Accounts, usage, credits, prices, and per-country switches for calls and texts.
@@ -43,13 +44,13 @@ EventBridge (every minute) ──► checkin-call-worker (Lambda, Node 22)
                                    ├─► Amazon Bedrock (Nova 2 Lite): summary, mood, concern, change from usual
                                    ├─► Amazon SES: summary emails, alerts and sign-in codes
                                    └─► AWS End User Messaging: text alerts (WhatsApp for Nigeria)
-Stripe ──► checkin-call-billing (Lambda function URL) ──► credits added to the ledger
+Stripe ──► checkin-call-billing (Lambda function URL) ──► plan activated / renewed
 ```
 
 - The web app has no AWS credentials. Everything a user can touch is guarded by row level security, and the
   limits (5 people, 5 test calls a day, allowed countries, no faking consent) are enforced in Postgres.
-- Credits live in a ledger. Every change to a balance is a row, so a purchase, a refund or a call charge can
-  always be traced. Answered calls are charged per minute; a failed text is refunded.
+- Call allowances live in a ledger. Every change is a row, so a trial, renewal, cancel or call charge can
+  always be traced. Only answered calls use a slot; texts are free.
 - "Call now" inserts a queued row. The worker picks it up within a minute.
 - The first call asks for consent (press 1 to agree, 2 to stop all calls). Later calls ask "press 1 when you're
   ready", so voicemail never counts as a check-in.
@@ -59,15 +60,15 @@ Stripe ──► checkin-call-billing (Lambda function URL) ──► credits ad
   the person meant after any correction. Summaries and emails use the meaning.
 - Try the conversation without a phone: `cd worker && AWS_REGION=us-east-1 npx tsx scripts/talk.ts` (scripted
   scenarios, or `--chat` to type answers). `BRAIN_MODEL_ID` switches the model.
-- Abuse guards: free credits only for verified emails and once per email, no premium-rate numbers, and no
+- Abuse guards: free trial only for verified emails and once per email, no premium-rate numbers, and no
   dodging a charge by deleting a person or changing their number mid-call.
 
 ## Repository
 
 | Path | What |
 |---|---|
-| `src/` | Next.js app: landing, sign-in, dashboard, people, settings (credits, text alerts), admin |
-| `migrations/` | Tables, row level security, caps, credits ledger, text alerts |
+| `src/` | Next.js app: landing, sign-in, dashboard, people, settings (plan, text alerts), admin |
+| `migrations/` | Tables, row level security, caps, call ledger, subscriptions, text alerts |
 | `amplify.jsonc` | Amplify Gen 3 app config |
 | `worker/` | The Lambdas: scheduler, call steps, spoken replies, summaries, emails, texts, Stripe webhook |
 | `infra/setup.sh` | Creates the Connect instance, Lex bot, contact flows, phone number, Lambda, schedule, budget |
@@ -93,13 +94,13 @@ aws amplifygen3 deploy --env production
 URL=$(aws amplifygen3 backend info --env production | awk '/URL:/{print $2}')
 (cd worker && npm ci && npm test && npm run build)
 BACKEND_URL=$URL APP_URL=https://<your-app>.amplify.app ALERT_EMAIL=you@example.com infra/setup.sh
-BACKEND_URL=$URL STRIPE_SECRET_FILE=path/to/whsec infra/billing.sh   # only if you sell credits
+BACKEND_URL=$URL STRIPE_SECRET_FILE=path/to/whsec infra/billing.sh   # Stripe subscriptions
 ```
 
 The setup scripts are safe to re-run. They save the ids they create in `infra/state.env` (not committed). The
 sender address for emails is set with `MAIL_FROM` and must be verified in SES.
 
-Make yourself an admin to see usage, set prices and switch countries on and off at `/admin`:
+Make yourself an admin to see usage, set trial limits and switch countries on and off at `/admin`:
 
 ```bash
 BACKEND_URL=$URL ADMIN_EMAIL=you@example.com node scripts/make-admin.mjs
@@ -112,10 +113,8 @@ registered sending number (`SMS_FROM` on the worker) or, for WhatsApp, a linked 
 ## Cost
 
 Hosting and the database fit the Amplify free tier. A phone number is about $0.90 a month. An answered minute
-costs about 7 cents all in (Connect, Lex, Bedrock on every turn plus the summary, and email) and sells for one
-credit, 20 cents, a 65% margin. The conversation model is about 1 cent of that (about 1,800 tokens in and 120 out
-per turn on Claude Haiku). The admin page shows the margin live and warns when it is below 70%. A family checking
-on one person with a 2-minute call every day pays about $12 a month in credits; it costs about $4.20 to serve.
+costs about 7 cents all in (Connect, Lex, Bedrock, summary, email). Plans are priced for adoption (daily check-ins
+about $6/month), so the take-home per call is thin on purpose. A typical check-in is 2 to 3 minutes.
 
 ## Not an emergency service
 

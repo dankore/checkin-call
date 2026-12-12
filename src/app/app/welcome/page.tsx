@@ -9,7 +9,7 @@ const NEXT = [
   ["Add someone", "Their name, number, and the days and time to call."],
   ["We ask them first", "The first call says who set it up and asks if they agree."],
   ["You get the notes", "After each call, a short summary lands in your email."],
-  ["Your first 3 calls are free", "You start with 10 free credits. A credit is one answered minute, and missed calls are free."],
+  ["Your first month is free", "One answered call a week for 30 days. Missed calls are free, and no card is needed."],
 ];
 
 export default function WelcomePage() {

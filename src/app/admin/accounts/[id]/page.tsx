@@ -260,7 +260,7 @@ function CreditsCard({ detail, onChanged }: { detail: Detail; onChanged: () => v
 
   async function adjust(sign: 1 | -1) {
     const n = Math.trunc(Number(amount));
-    if (!Number.isFinite(n) || n <= 0 || n > 100000) return setMessage({ tone: "error", text: "Enter a whole number of credits, 1 to 100000." });
+    if (!Number.isFinite(n) || n <= 0 || n > 100000) return setMessage({ tone: "error", text: "Enter a whole number of calls, 1 to 100000." });
     if (!note.trim()) return setMessage({ tone: "error", text: "Add a short note saying why. The owner sees it in their history." });
     setBusy(true);
     setMessage(null);
@@ -269,7 +269,7 @@ function CreditsCard({ detail, onChanged }: { detail: Detail; onChanged: () => v
     if (error) return setMessage({ tone: "error", text: error.message || friendlyError(error) });
     setAmount("");
     setNote("");
-    setMessage({ tone: "ok", text: `${sign > 0 ? "Gave" : "Removed"} ${n} credits. Balance is now ${data}.` });
+    setMessage({ tone: "ok", text: `${sign > 0 ? "Gave" : "Removed"} ${n} calls. Balance is now ${data}.` });
     onChanged();
   }
 
@@ -277,10 +277,10 @@ function CreditsCard({ detail, onChanged }: { detail: Detail; onChanged: () => v
     <section className="card overflow-hidden">
       <div className="flex items-end justify-between gap-4 p-5">
         <div>
-          <p className="text-sm font-semibold text-muted">Credits</p>
+          <p className="text-sm font-semibold text-muted">Calls left</p>
           <p className={`font-display text-4xl font-medium tabular-nums ${detail.credits <= 0 ? "text-urgent" : ""}`}>{detail.credits}</p>
         </div>
-        <p className="text-right text-sm text-muted">1 credit is 1 answered minute</p>
+        <p className="text-right text-sm text-muted">1 slot is 1 answered call</p>
       </div>
       <form
         className="space-y-3 border-t border-line p-5"
@@ -294,7 +294,7 @@ function CreditsCard({ detail, onChanged }: { detail: Detail; onChanged: () => v
             className="field"
             inputMode="numeric"
             placeholder="25"
-            aria-label="Credits"
+            aria-label="Calls"
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9]/g, ""))}
           />

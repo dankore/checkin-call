@@ -4,7 +4,8 @@
 #   BACKEND_URL=https://... [STRIPE_SECRET_FILE=path] infra/billing.sh
 #
 # STRIPE_SECRET_FILE holds the webhook signing secret (whsec_...); without it the current one is kept.
-# Register the printed URL in Stripe for checkout.session.completed, charge.refunded, charge.dispute.created.
+# Register the printed URL in Stripe for checkout.session.completed, invoice.paid,
+# customer.subscription.updated, customer.subscription.deleted, charge.refunded, charge.dispute.created.
 # Needs: aws CLI v2, zip, jq, a built worker (cd worker && npm run build).
 set -euo pipefail
 

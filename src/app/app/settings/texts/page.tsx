@@ -7,7 +7,6 @@ import { Notice, SettingsPage } from "@/components/Settings";
 import { track } from "@/lib/analytics";
 import { backend, friendlyError } from "@/lib/backend";
 import { COUNTRIES, country as findCountry, countryForPhone, type CountryId } from "@/lib/countries";
-import { creditsText } from "@/lib/format";
 import { formatPhone, normalizePhone } from "@/lib/phone";
 import type { TextMode, TextPlace, TextSettings } from "@/lib/types";
 
@@ -165,8 +164,7 @@ export default function TextSettingsPage() {
           {error && <Notice>{error}</Notice>}
           {savedPlace && (
             <p className="hint">
-              Each {channel(savedPlace)} uses {creditsText(savedPlace.credits_per_text)}. A long one can count as two.
-              If you run out of credits, emails still arrive.
+              Text alerts are included with your plan. Emails always arrive too.
             </p>
           )}
         </section>
@@ -238,7 +236,7 @@ export default function TextSettingsPage() {
               </div>
               <p className="hint">
                 {places[countryId]?.texting
-                  ? `Your own number only. We'll ${places[countryId].text_channel === "whatsapp" ? "WhatsApp" : "text"} you a code to confirm it. Each alert uses ${creditsText(places[countryId].credits_per_text)}.`
+                  ? `Your own number only. We'll ${places[countryId].text_channel === "whatsapp" ? "WhatsApp" : "text"} you a code to confirm it.`
                   : `Texts to ${findCountry(countryId).name} are coming soon.`}
               </p>
             </div>

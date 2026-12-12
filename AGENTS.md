@@ -38,14 +38,13 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   `people`, `calls` or `alerts`: the app's own queries rely on it to show only the owner's rows.
 - `admin_account` logs every view in `public.admin_views`.
 
-## Credits and billing
+## Plans and billing
 
-- Every balance change is a row in `credit_ledger`; `credit_balances` is a trigger-kept cache. Never update balances directly.
-- 1 credit = 1 answered minute (US, Canada, UK); `countries.credits_per_minute` sets other rates (Nigeria 8). Minutes round up, capped at `billing_settings.max_call_minutes`. Missed, declined and failed calls are free.
-- The worker skips a due call when `available_credits` is under one minute's rate (ringing calls hold a full max call), emails "out of credits" at most once a day, charges with `charge_call` when a call is recorded, and sweeps with `charge_uncharged` and `grant_missing_trials` every tick.
-- Trial: `billing_settings.trial_credits`, once per account and once per email (`trial_claims`, Gmail dots and +tags ignored). Claimed in the app by `claim_trial()` and backfilled by the worker.
-- Price must keep at least a 70% margin over `cost_cents_per_minute`. The admin overview warns below 70%.
-- Stripe (live, Dankore Software account, shared with Halal Match and other apps): product "CheckIn Call credits", three Payment Links stored in `billing_settings.packs`. Links get `client_reference_id=<user id>` and `prefilled_email`.
-- The `checkin-call-billing` Lambda (infra/billing.sh) verifies the webhook signature and credits only checkouts from our `link_id`s, with credits taken from our packs, never from request data. Unmatched payments land in `payments_unmatched` for an admin to settle on the overview.
+- Monthly subscriptions. Every balance change is a row in `credit_ledger`; `credit_balances` is a trigger-kept cache. Never update balances directly.
+- 1 credit = 1 answered call. Missed, declined and failed calls are free. `billing_settings.max_call_minutes` soft-stops call length. Texts are free.
+- `account_billing` holds plan id, status (`trialing` / `active` / …), period end, and Stripe ids. The worker places a call only when `can_place_call(owner)` is true (active trial/plan, period not ended, at least one call left). Ringing calls hold 1. Sweeps: `charge_uncharged`, `grant_missing_trials`, `expire_stale_trials`.
+- Trial: `trial_credits` (default 4) for `trial_days` (default 30), once per account and once per email (`trial_claims`, Gmail dots and +tags ignored). Auto on signup via `claim_trial()` / worker backfill. No card required.
+- Adoption-first pricing (Stripe product `CheckIn Call`, `prod_VnRkVcFsBrvllV`): Weekly $1.99 / 5, Regular $3.99 / 14, Daily $5.99 / 32, Family $9.99 / 65. Plans live in `billing_settings.plans` with Payment Link ids. Links get `client_reference_id=<user id>` and `prefilled_email`.
+- The `checkin-call-billing` Lambda (infra/billing.sh) verifies the webhook and activates only our subscription links / price ids (`checkout.session.completed`, `invoice.paid` renewals, subscription cancel). Unmatched payments land in `payments_unmatched`.
 - Webhook secret: `~/.talkam/checkin-call-stripe-webhook-secret` on the Mac and the Lambda environment. Never commit or print it.
-- Rerun `scripts/check-credits.sql` against the local stack after changing any credit function.
+- Rerun `scripts/check-credits.sql` against the local stack after changing any billing function.
