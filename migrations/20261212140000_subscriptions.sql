@@ -75,6 +75,9 @@ alter table public.credit_ledger add constraint credit_ledger_kind_check
   check (kind in ('trial', 'admin', 'call', 'text', 'purchase', 'period', 'cancel', 'refund', 'dispute'));
 
 -- Texts no longer cost calls.
+alter table public.countries drop constraint if exists countries_credits_per_text_check;
+alter table public.countries add constraint countries_credits_per_text_check
+  check (credits_per_text between 0 and 100);
 update public.countries set credits_per_text = 0;
 
 -- One answered call holds or costs one credit, regardless of country.
